@@ -7,7 +7,7 @@ public record Review(AiRun Run, Finding[] Findings);
 
 public interface ILLMService
 {
-    Task<Review> ReviewAsync(ArchIR model, Policy policy, ArchIR? baseline, CancellationToken ct);
+    Task<Review> ReviewAsync(ArchIR model, Policy policy, ArchIR? baseline, Finding[]? confirmed, CancellationToken ct);
 }
 
 public interface IReviewCache
@@ -39,7 +39,7 @@ public sealed class Audit(ILLMService? ai = null)
         if (mode != Mode.Static)
         {
             if (ai == null) throw new InvalidOperationException("Шлюз ШІ не налаштовано.");
-            review = await ai.ReviewAsync(model, policy, baseline, ct);
+            review = await ai.ReviewAsync(model, policy, baseline, mode == Mode.Hybrid ? issues : null, ct);
             if (mode == Mode.Ai)
             {
                 if (review.Run.Error != null) throw new InvalidOperationException(review.Run.Error);

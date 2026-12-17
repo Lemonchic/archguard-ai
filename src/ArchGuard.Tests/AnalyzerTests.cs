@@ -9,6 +9,19 @@ namespace ArchGuard.Tests;
 
 public class AnalyzerTests
 {
+    [Fact]
+    public async Task UsesLocalUrlOnlyWhenItIsNotReassigned()
+    {
+        var r = await Scan(new("Orders/A.cs", """
+            var url = "http://stock/available";
+            await client.GetAsync(url);
+            var other = "http://stock/private";
+            other = GetAddress();
+            await client.GetAsync(other);
+            """), new("Stock/App.cs", ""));
+        Assert.Equal(2, Assert.Single(r.Findings).Evidence.At.Line);
+    }
+
     static Task<Report> Scan(params Source[] sources) => new Audit().RunAsync(sources, Policy.Default);
 
     [Fact]

@@ -167,8 +167,12 @@ public sealed partial class Extractor
         }
 
         var clients = new Dictionary<string, string>(StringComparer.Ordinal);
+        var locals = new Dictionary<(SyntaxNode, string), (int Offset, string Value)>();
+        static SyntaxNode Scope(SyntaxNode n) => n.Ancestors().First(a => a is BlockSyntax or CompilationUnitSyntax);
         foreach (var v in root.DescendantNodes().OfType<VariableDeclaratorSyntax>())
         {
+            if (v.Parent?.Parent is LocalDeclarationStatementSyntax && Literal(v.Initializer?.Value) is { } value)
+                locals[(Scope(v), v.Identifier.ValueText)] = (v.SpanStart, value);
             if (v.Initializer?.Value is ObjectCreationExpressionSyntax obj)
             {
                 Dependency(obj.Type, v.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } t && Controller(t));
@@ -186,12 +190,19 @@ public sealed partial class Extractor
                 clients[v.Identifier.ValueText] = target;
         }
 
+        foreach (var write in root.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+            if (write.Left is IdentifierNameSyntax id)
+                foreach (var scope in write.Ancestors().Where(a => a is BlockSyntax or CompilationUnitSyntax))
+                    locals.Remove((scope, id.Identifier.ValueText));
+
         foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             if (call.Expression is not MemberAccessExpressionSyntax access) continue;
             var op = access.Name.Identifier.ValueText;
             var arg = call.ArgumentList.Arguments.FirstOrDefault()?.Expression;
             var resource = Literal(arg);
+            if (arg is IdentifierNameSyntax local && locals.TryGetValue((Scope(call), local.Identifier.ValueText), out var binding)
+                && binding.Offset < call.SpanStart) resource = binding.Value;
             if (op is "MapGet" or "MapPost" or "MapPut" or "MapDelete" or "MapPatch" or "MapHead" && resource != null)
             {
                 var documented = call.Ancestors().TakeWhile(n => n is MemberAccessExpressionSyntax or InvocationExpressionSyntax)
@@ -207,13 +218,13 @@ public sealed partial class Extractor
                 if (arg is ObjectCreationExpressionSyntax created)
                     address = created.ArgumentList?.Arguments.Select(a => Literal(a.Expression)).FirstOrDefault(s => s != null);
                 var host = Host(address);
-                if (host == null && address != null && !Uri.TryCreate(address, UriKind.Absolute, out _))
+                if (host == null && address != null && (address.StartsWith('/') || !Uri.TryCreate(address, UriKind.Absolute, out _)))
                     clients.TryGetValue(access.Expression.GetLastToken().ValueText, out host);
                 if (host != null)
-                    Emit(call, Kind.Http, op, host, snippet: $"{access.Expression.GetLastToken().ValueText}.{op}(\"https://{host}/…\")");
+                    Emit(call, Kind.Http, op, host, snippet: $"{access.Expression.GetLastToken().ValueText}.{op}(…) → {host}");
             }
             else if (op == "ForAddress" && access.Expression.GetLastToken().ValueText == "GrpcChannel" && Host(resource) is { } grpc)
-                Emit(call, Kind.Grpc, "GrpcChannel", grpc, snippet: $"GrpcChannel.ForAddress(\"https://{grpc}\")");
+                Emit(call, Kind.Grpc, "GrpcChannel", grpc, snippet: $"GrpcChannel.ForAddress(…) → {grpc}");
             else if (op is "FromSqlRaw" or "ExecuteSqlRaw" or "ExecuteSqlRawAsync" or "SqlQueryRaw" or "QueryAsync" or "ExecuteAsync"
                      or "Query" or "Execute" or "FromSql" or "ExecuteSql" or "FromSqlInterpolated")
             {

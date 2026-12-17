@@ -1,0 +1,392 @@
+[
+  {
+    "id": "controller-context",
+    "files": {
+      "Order/App.cs": "class OrderController(OrderDbContext db) : ControllerBase {}"
+    },
+    "expected": [
+      "Layers"
+    ]
+  },
+  {
+    "id": "domain-in-action",
+    "files": {
+      "Order/App.cs": "namespace Order.Domain { public class Product {} } namespace Order.Api { public class ShopController { public Product Get(int id) => default; } }"
+    },
+    "expected": [
+      "Layers"
+    ]
+  },
+  {
+    "id": "controller-through-usecase",
+    "files": {
+      "Catalog/App.cs": "class SearchController(ISearchUseCase search) : ControllerBase {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "repo-context",
+    "files": {
+      "Order/App.cs": "class OrderRepository(OrderDbContext db) {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "action-local-store",
+    "files": {
+      "Search/App.cs": "class SearchController { void Search() { var ctx = new SearchDbContext(); } }"
+    },
+    "expected": [
+      "Layers"
+    ]
+  },
+  {
+    "id": "http-absolute",
+    "files": {
+      "Orders/App.cs": "await http.PostAsync(\"https://billing/pay\", body);",
+      "Billing/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "grpc-channel",
+    "files": {
+      "Stock/App.cs": "var channel = GrpcChannel.ForAddress(\"https://catalog:5050\");",
+      "Catalog/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "named-client",
+    "files": {
+      "Shop/App.cs": "var api = factory.CreateClient(\"Shipping\"); await api.GetAsync(\"estimates\");",
+      "Shipping/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "http-alias",
+    "files": {
+      "Catalog/App.cs": "var url = \"http://stock/available\"; await http.GetAsync(url);",
+      "Stock/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "external-service",
+    "files": {
+      "Shop/App.cs": "await client.GetAsync(\"https://billing.example.org/about\");",
+      "Billing/App.cs": "class Worker {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "integration-event",
+    "files": {
+      "Shop/App.cs": "await bus.Publish(new OrderPlacedEvent(\"A\"));",
+      "Billing/App.cs": "class Receiver : IConsumer<OrderPlacedEvent> {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "two-node",
+    "files": {
+      "A/App.cs": "client.GetAsync(\"http://b/\");",
+      "B/App.cs": "client.GetAsync(\"http://a/\");"
+    },
+    "expected": [
+      "Cycle",
+      "Sync"
+    ]
+  },
+  {
+    "id": "three-node",
+    "files": {
+      "Shop/App.cs": "c.GetAsync(\"http://stock\");",
+      "Stock/App.cs": "c.GetAsync(\"http://payments\");",
+      "Payments/App.cs": "c.GetAsync(\"http://shop\");"
+    },
+    "expected": [
+      "Cycle",
+      "Sync"
+    ]
+  },
+  {
+    "id": "diamond",
+    "files": {
+      "A/App.cs": "c.GetAsync(\"http://b\"); c.GetAsync(\"http://c\");",
+      "B/App.cs": "c.GetAsync(\"http://d\");",
+      "C/App.cs": "c.GetAsync(\"http://d\");",
+      "D/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "same-service",
+    "files": {
+      "Order/App.cs": "await client.GetAsync(\"https://order/status\");"
+    },
+    "expected": []
+  },
+  {
+    "id": "event-return",
+    "files": {
+      "Basket/App.cs": "class Listener : IConsumer<ReservedEvent> { void Run() { c.GetAsync(\"http://stock\"); } }",
+      "Stock/App.cs": "bus.Publish(new ReservedEvent());"
+    },
+    "expected": [
+      "Sync"
+    ]
+  },
+  {
+    "id": "foreign-store",
+    "files": {
+      "Order/App.cs": "class Service(BillingDbContext data) {}",
+      "Billing/App.cs": "class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } }"
+    },
+    "expected": [
+      "Database"
+    ]
+  },
+  {
+    "id": "foreign-sql",
+    "files": {
+      "Shipping/App.cs": "db.FromSqlRaw(\"SELECT * FROM Invoices\");",
+      "Billing/App.cs": "class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } }"
+    },
+    "expected": [
+      "Database"
+    ]
+  },
+  {
+    "id": "local-store",
+    "files": {
+      "Billing/App.cs": "class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } } class InvoiceRepository(BillingDbContext db) {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "local-sql",
+    "files": {
+      "Billing/App.cs": "db.FromSqlRaw(\"SELECT * FROM Invoices\"); class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } }",
+      "Shipping/App.cs": "class Worker {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "other-schema",
+    "files": {
+      "Mail/App.cs": "db.Query(\"SELECT * FROM billing.Invoices WHERE IsLate=1\");",
+      "Billing/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Database"
+    ]
+  },
+  {
+    "id": "foreign-entity",
+    "files": {
+      "Orders/App.cs": "class Reconciliation(Invoice invoice) {}",
+      "Billing/App.cs": "class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } }"
+    },
+    "expected": [
+      "Database"
+    ]
+  },
+  {
+    "id": "strong-record",
+    "files": {
+      "Delivery/App.cs": "public record ParcelDto(Guid Id, decimal Weight);"
+    },
+    "expected": []
+  },
+  {
+    "id": "loose-record",
+    "files": {
+      "Inventory/App.cs": "public record ItemDto(int Id, object Details);"
+    },
+    "expected": [
+      "Readiness"
+    ]
+  },
+  {
+    "id": "nested-dynamic",
+    "files": {
+      "Payments/App.cs": "public class PaymentResponse { public List<dynamic> Items { get; init; } }"
+    },
+    "expected": [
+      "Readiness"
+    ]
+  },
+  {
+    "id": "documented-get",
+    "files": {
+      "Stock/App.cs": "app.MapGet(\"/v1/items\", Items).Produces<ItemDto[]>();"
+    },
+    "expected": []
+  },
+  {
+    "id": "undocumented-get",
+    "files": {
+      "Stock/App.cs": "app.MapGet(\"/v1/items\", Items);"
+    },
+    "expected": [
+      "Readiness"
+    ]
+  },
+  {
+    "id": "typed-vector",
+    "files": {
+      "Catalog/App.cs": "public record FeatureDto(IReadOnlyList<double> Vector, DateTimeOffset Created);"
+    },
+    "expected": []
+  },
+  {
+    "id": "delete-field",
+    "files": {
+      "Basket/App.cs": "public record LineDto(int Id);"
+    },
+    "expected": [
+      "Contract"
+    ],
+    "before": {
+      "Basket/App.cs": "public record LineDto(int Id, string Sku);"
+    }
+  },
+  {
+    "id": "add-field",
+    "files": {
+      "Stock/App.cs": "record BinDto(int Id, int? Count);"
+    },
+    "expected": [],
+    "before": {
+      "Stock/App.cs": "record BinDto(int Id);"
+    }
+  },
+  {
+    "id": "type-change",
+    "files": {
+      "Stock/App.cs": "record ShelfDto(Guid Code);"
+    },
+    "expected": [
+      "Contract"
+    ],
+    "before": {
+      "Stock/App.cs": "record ShelfDto(string Code);"
+    }
+  },
+  {
+    "id": "remove-api",
+    "files": {
+      "Search/App.cs": "app.MapGet(\"/v2\", F).Produces<SearchDto>();"
+    },
+    "expected": [
+      "Contract"
+    ],
+    "before": {
+      "Search/App.cs": "app.MapGet(\"/v1\", F).Produces<SearchDto>();"
+    }
+  },
+  {
+    "id": "reordered",
+    "files": {
+      "Stock/App.cs": "record ItemDto(string Label, int Id);"
+    },
+    "expected": [],
+    "before": {
+      "Stock/App.cs": "record ItemDto(int Id, string Label);"
+    }
+  },
+  {
+    "id": "payroll-in-catalog",
+    "files": {
+      "Catalog/App.cs": "record ProductDto(string Sku, decimal EmployeeSalary, int PayrollTaxRate);",
+      "Payroll/App.cs": "record SalaryDto(int EmployeeId, decimal GrossPay);"
+    },
+    "expected": [
+      "Boundary"
+    ]
+  },
+  {
+    "id": "payment-secret-in-delivery",
+    "files": {
+      "Delivery/App.cs": "public record ParcelResponse(string Address, string PaymentCardPin, string BankPassword);",
+      "Payment/App.cs": "record ReceiptDto(int Id);"
+    },
+    "expected": [
+      "Boundary"
+    ]
+  },
+  {
+    "id": "cross-domain-decision",
+    "files": {
+      "Shipping/App.cs": "public interface IRouteService { bool ApproveMortgageCredit(decimal salary); }",
+      "Banking/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Boundary"
+    ]
+  },
+  {
+    "id": "only-reference",
+    "files": {
+      "Delivery/App.cs": "public record ShipmentDto(Guid OrderId, string Address);",
+      "Orders/App.cs": "class Worker {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "total-is-valid",
+    "files": {
+      "Orders/App.cs": "record OrderDto(Guid CustomerId, decimal TotalPrice);",
+      "Billing/App.cs": "class Worker {}"
+    },
+    "expected": []
+  },
+  {
+    "id": "invoice-in-billing",
+    "files": {
+      "Billing/App.cs": "record InvoiceResponse(string Number, decimal Amount, DateOnly DueDate);"
+    },
+    "expected": []
+  },
+  {
+    "id": "composite",
+    "files": {
+      "Delivery/App.cs": "class DeliveryController(BillingDbContext store) {} public record ShipmentDto(object Payload, decimal EmployeeSalary);",
+      "Billing/App.cs": "class BillingDbContext : DbContext { public DbSet<Invoice> Invoices { get; set; } }",
+      "Payroll/App.cs": "class Worker {}"
+    },
+    "expected": [
+      "Layers",
+      "Database",
+      "Readiness",
+      "Boundary"
+    ]
+  },
+  {
+    "id": "multiline-controller",
+    "files": {
+      "Search/App.cs": "class SearchController : ControllerBase {\n [HttpGet(\"v1\")] [ProducesResponseType(200)]\n public string Get() => \"ok\";\n}"
+    },
+    "expected": []
+  },
+  {
+    "id": "typed-http-wrapper",
+    "files": {
+      "Cart/App.cs": "class Handler(IWarehouseClient api) { async Task Run() { await api.GetAvailableAsync(); } }",
+      "Warehouse/App.cs": "class Worker {}"
+    },
+    "expected": []
+  }
+]

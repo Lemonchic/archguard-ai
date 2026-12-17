@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/ArchGuard.Domain/ArchGuard.Domain.csproj" />
+  <Project Path="src/ArchGuard.Analyzer/ArchGuard.Analyzer.csproj" />
+  <Project Path="src/ArchGuard.Application/ArchGuard.Application.csproj" />
+  <Project Path="src/ArchGuard.AI/ArchGuard.AI.csproj" />
+  <Project Path="src/ArchGuard.Tests/ArchGuard.Tests.csproj" />
+</Solution>

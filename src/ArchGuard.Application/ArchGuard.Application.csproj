@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ArchGuard.Analyzer/ArchGuard.Analyzer.csproj" />
+  </ItemGroup>
+</Project>

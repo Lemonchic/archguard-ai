@@ -1,0 +1,7 @@
+{
+  "/api/**": { "target": "http://127.0.0.1:5184" },
+  "/hub/**": { "target": "http://127.0.0.1:5184", "ws": true },
+  "/swagger/**": { "target": "http://127.0.0.1:5184" },
+  "/openapi/**": { "target": "http://127.0.0.1:5184" },
+  "/health": { "target": "http://127.0.0.1:5184" }
+}

@@ -13,6 +13,12 @@ public static class Demo
     {
         var revisions = new Lazy<Task<object[]>>(Build);
         app.MapGet("/api/demo", () => revisions.Value);
+        app.MapPost("/api/demo/{version:int}/scan", async (int version, Policy policy, CancellationToken ct) =>
+        {
+            if (version is < 1 or > Count) return Results.NotFound();
+            var baseline = version == 1 ? null : Analyzer.Extractor.Extract(Sources(version - 1), ct: ct);
+            return Results.Ok(await new Audit().RunAsync(Sources(version), policy, baseline: baseline, ct: ct));
+        }).RequireRateLimiting("uploads");
         app.MapGet("/api/demo/{version:int}.zip", (int version) =>
         {
             if (version is < 1 or > Count) return Results.NotFound();

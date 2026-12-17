@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "archguard": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist",
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "assets": [{ "glob": "*", "input": "public" }],
+            "styles": ["src/styles.css"],
+            "outputHashing": "all",
+            "budgets": [{ "type": "initial", "maximumWarning": "650kB", "maximumError": "900kB" }]
+          },
+          "configurations": {
+            "development": { "optimization": false, "sourceMap": true, "outputHashing": "none" }
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "archguard:build:development" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,474 @@
+<a class="skip" href="#content">Перейти до вмісту</a>
+<div class="shell">
+  @if(menu()){<button class="scrim" aria-label="Закрити меню" (click)="menu.set(false)"></button>}
+  <aside [class.open]="menu()">
+    <a class="brand" href="#overview" (click)="menu.set(false)"><img src="mark.svg" alt="" width="34" height="38"/>ArchGuard <span>AI</span></a>
+    <div class="nav-caption">Аналіз</div>
+    <nav aria-label="Головне меню">
+      @for(n of navigation;track n.id){
+        @if(n.id==='rules'){<div class="nav-caption">Керування</div>}
+        @if(n.id!=='team'||user()?.role==='Admin'){
+          <a [href]="'#'+n.id" [class.active]="n.id===page()" [attr.aria-current]="n.id===page()?'page':null" (click)="menu.set(false)">
+            <ag-icon [name]="n.icon"/>{{n.title}}
+            @if(n.id==='issues' && report()?.findings?.length){<span class="counter">{{report()!.findings.length}}</span>}
+          </a>
+        }
+      }
+    </nav>
+    <div class="nav-bottom">
+      @if(demo()){
+        <div class="sample-card">
+          <div class="row"><ag-icon name="cube"/><b>Демопроєкт</b></div>
+          <p>Дослідіть сім версій магазину або перевірте правила на прикладі.</p>
+          <a [href]="'/api/demo/'+(scan()?.id?.slice(1)||7)+'.zip'" download><ag-icon name="download"/>Завантажити ZIP</a>
+        </div>
+      }
+      <a class="foot-link" href="/swagger/index.html" rel="noopener" target="_blank"><ag-icon name="code"/>Документація API<ag-icon name="external"/></a>
+      <a class="foot-link" href="https://github.com/Lemonchic/archguard-ai" rel="noopener" target="_blank"><ag-icon name="link"/>GitHub<ag-icon name="external"/></a>
+    </div>
+  </aside>
+  <div class="stage">
+    <header>
+      <button class="icon-btn mobile" (click)="menu.set(true)" aria-label="Відкрити меню"><ag-icon name="menu"/></button>
+      <div class="project-switch">
+        <span class="project-icon"><ag-icon name="stack"/></span>
+        <span>{{project()?.name || 'Виберіть проєкт'}}</span>
+        @if(user()){
+          <ag-icon name="down"/>
+          <select aria-label="Проєкт" [value]="project()?.id || ''" (change)="switchTo($any($event.target).value);$any($event.target).value=project()?.id||''">
+            @if(!project()){<option disabled value="">Виберіть проєкт</option>}
+            @for(p of projects(); track p.id){<option [value]="p.id">{{p.name}}</option>}
+            <option value="demo">Mercury Shop · Демо</option>
+            @if(manage()){<option value="new">+ Створити проєкт</option>}
+          </select>
+        }
+      </div>
+      @if(demo()){<span class="demo-badge">Демо</span>}
+      <div class="spacer"></div>
+      @if(active();as job){
+        <button class="pill-live" (click)="show('progress')"><i class="pulse"></i>{{job.progress}} %</button>
+      }
+      @if(user();as u){
+        @if(manage()){<button class="text-btn new-project" (click)="show('project')"><ag-icon name="plus"/> Проєкт</button>}
+        <span class="avatar">{{u.name[0].toUpperCase()}}</span>
+        <div class="account-name"><b>{{u.name}}</b><small>{{roles[u.role]}}</small></div>
+        <button class="icon-btn" (click)="logout()" aria-label="Вийти"><ag-icon name="out"/></button>
+      } @else {
+        <button class="btn login" (click)="show('login')"><ag-icon name="login"/>Увійти</button>
+      }
+    </header>
+    <main id="content" tabindex="-1">
+      @if(error() && !modal()){<div class="note error" role="alert"><ag-icon name="issues"/>{{error()}}<button (click)="error.set('')" class="icon-btn" aria-label="Закрити"><ag-icon name="close"/></button></div>}
+      @if(loading()){<div class="empty"><i class="spinner"></i>Завантажуємо проєкт…</div>}
+      @else {
+        <div class="heading">
+          <div><h1>{{title()}}</h1>
+            @if(scan();as s){
+              <div class="scan-label"><span class="state Completed"><i></i>{{temporary()?'Попередній перегляд':'Завершено'}}</span>
+                <span class="sep">/</span>
+                <label class="version">{{label(s)}}<ag-icon name="down"/>
+                  <select aria-label="Поточна версія" [value]="s.id" (change)="openScan($any($event.target).value)">
+                    @for(row of done();track row.id){<option [value]="row.id">{{label(row)}}</option>}
+                  </select>
+                </label>
+                <span class="sep">/</span><span>{{modes[report()!.mode]}} аналіз</span>
+              </div>
+            } @else if(user()){<p>{{user()!.name}} · {{roles[user()!.role]}}</p>}
+          </div>
+          <div class="actions">
+            @if(page()==='team'){
+              <button class="btn primary" (click)="show('account')"><ag-icon name="plus"/> Додати учасника</button>
+            } @else if(project() && page()!=='rules'){
+              @if(report()){<button class="btn" (click)="show('export')"><ag-icon name="download"/>Експорт</button>}
+              <button class="btn primary" (click)="show('scan')"><ag-icon [name]="active()?'clock':'play'"/>{{active()?'Хід сканування':'Нове сканування'}}</button>
+            }
+          </div>
+        </div>
+        @if(page()==='team'){
+          <div class="panel">
+            <div class="panel-head"><h2>Команда робочого простору</h2></div>
+            @for(a of accounts();track a.name){<div class="member"><span class="avatar">{{a.name[0].toUpperCase()}}</span><b>{{a.name}}</b><span class="spacer"></span>{{roles[a.role]}}</div>}
+          </div>
+          <div class="note"><ag-icon name="info"/>Усі учасники бачать спільні проєкти й результати. Архітектори та адміністратори керують правилами, адміністратори додають учасників.</div>
+        } @else if(!project()){
+          <section class="panel empty">
+            <ag-icon name="stack"/><h2>Створіть перший проєкт</h2>
+            <p>Тут зберігатимуться правила, результати аналізу та зміни між версіями.</p>
+            <div class="actions">
+              <button class="btn" (click)="switchTo('demo')">Відкрити демопроєкт</button>
+              @if(manage()){<button class="btn primary" (click)="show('project')"><ag-icon name="plus"/>Створити проєкт</button>}
+            </div>
+          </section>
+        } @else if(page()==='rules'){
+          <ag-rules [policy]="project()!.policy" [defaults]="user()?.policy || revisions()[0].report.policy" [names]="services()"
+            [editable]="manage()||demo()" [demo]="demo()" [busy]="busy()" (save)="savePolicy($event)"/>
+        } @else if(page()==='history'){
+          <div class="panel history">
+            <div class="panel-head"><h2>Історія <small>{{history().length}}</small></h2>
+              @if(done().length>1){<button class="btn" (click)="compareWith(done()[0])"><ag-icon name="compare"/>Порівняти версії</button>}
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Знімок</th><th>Стан</th><th>Режим</th><th>Здоров’я</th><th>Готовність до ШІ</th><th>Порушення</th><th><span class="sr">Дії</span></th></tr></thead>
+                <tbody>
+                  @for(s of history();track s.id){
+                    <tr>
+                      <td><button class="title-link" [disabled]="s.state!=='Completed'" (click)="openScan(s.id)">{{s.fileName}}</button>
+                        <small>{{date(s)}} @if(s.created){ · {{short(s)}}}</small>
+                        @if(s.error){<p class="danger">{{s.error}}</p>}
+                      </td>
+                      <td><span class="state" [class]="s.state"><i></i>{{states[s.state]}}</span></td>
+                      <td>{{modes[s.mode]}}</td><td>{{s.health??'—'}}</td><td>{{s.readiness??'—'}}</td><td>{{s.issues??'—'}}</td>
+                      <td><div class="row">
+                        @if(s.state==='Completed' && done().length>1){<button class="icon-btn" (click)="compareWith(s)" aria-label="Порівняти"><ag-icon name="compare"/></button>}
+                        @if(s.state==='Completed'){<button class="icon-btn" (click)="openScan(s.id)" aria-label="Переглянути"><ag-icon name="right"/></button>}
+                      </div></td>
+                    </tr>
+                  } @empty {<tr><td colspan="7">Сканувань ще немає.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else if(report();as r){
+          @if(temporary()){
+            <div class="note"><ag-icon name="info"/>Показано результат за вашими правилами. Графік відображає початкову історію.<button class="text-btn" (click)="switchTo('demo')">Скинути</button></div>
+          }
+          @if(r.model.partial || r.model.warnings.length){
+            <details class="note warning" [open]="r.model.partial">
+              <summary>{{r.model.partial?'Неповний знімок. Оцінки стосуються лише доступних даних.':'Примітки аналізатора'}} ({{r.model.warnings.length}})</summary>
+              @for(w of r.model.warnings; track w){<p>{{w}}</p>}
+            </details>
+          }
+          @if(r.ai?.error){<div class="note warning"><ag-icon name="issues"/>{{r.ai?.error}}</div>}
+          @if(page()==='overview'){
+            <section class="kpis" aria-label="Показники архітектури">
+              <article class="panel kpi">
+                <div class="kpi-top"><span>Здоров’я архітектури</span><ag-icon name="health"/></div>
+                <div class="kpi-value"><strong>{{r.scores.health}}</strong><span>/ 100</span>
+                  <span class="ring" [style.--value]="r.scores.health"><ag-icon name="shield"/></span>
+                </div>
+                <div class="caption">
+                  @if(previous() && !temporary()){
+                    @let diff=r.scores.health-previous().health!;
+                    <b [class.good]="diff>0" [class.danger]="diff<0">{{formatDiff(diff)}} б.</b> до попередньої версії
+                  } @else {З урахуванням важливості}
+                </div>
+              </article>
+              <button class="panel kpi" (click)="nav('readiness')">
+                <div class="kpi-top"><span>Готовність до ШІ</span><ag-icon name="star"/></div>
+                <div class="kpi-value"><strong>{{r.scores.readiness??'—'}}</strong><span>/ 100</span>
+                  <span class="ring violet" [style.--value]="r.scores.readiness??0"><ag-icon name="star"/></span>
+                </div>
+                <div class="caption">{{r.scores.checked? (r.scores.checked-r.scores.weak)+' із '+r.scores.checked+' перевірок пройдено':'Немає даних про API'}}</div>
+              </button>
+              <button class="panel kpi" (click)="reset();nav('issues')">
+                <div class="kpi-top"><span>Порушення</span><ag-icon name="issues"/></div>
+                <div class="kpi-value"><strong>{{r.findings.length}}</strong></div>
+                <div class="severity-bar">
+                  <span><i class="dot Critical"></i>{{counts()[0]}} крит.</span>
+                  <span><i class="dot Warning"></i>{{counts()[1]}} попер.</span>
+                  <span><i class="dot Info"></i>{{counts()[2]}} інф.</span>
+                </div>
+              </button>
+              <button class="panel kpi" (click)="nav('map')">
+                <div class="kpi-top"><span>Мікросервіси</span><ag-icon name="cube"/></div>
+                <div class="kpi-value"><strong>{{r.metrics.length}}</strong></div>
+                <div class="caption">Міжсервісних зв’язків · <b>{{connections().length}}</b></div>
+              </button>
+            </section>
+            <section class="dashboard">
+              <div class="panel map-panel">
+                <div class="panel-head">
+                  <h2>Карта залежностей</h2>
+                  <button class="text-btn" (click)="nav('map')">Розгорнути <ag-icon name="expand"/></button>
+                </div>
+                <ag-graph [report]="r" (choose)="openService($event)"/>
+              </div>
+              <div class="panel trend">
+                <div class="panel-head"><h2>Технічний борг</h2><button class="icon-btn" aria-label="Історія сканувань" (click)="nav('history')"><ag-icon name="arrow"/></button></div>
+                <div class="debt"><strong>{{r.scores.debt}}</strong> балів
+                  @if(previous() && !temporary()){
+                    @let d=r.scores.debt-previous().debt!;
+                    <span class="change" [class.worse]="d>0">{{formatDiff(d)}} б.</span>
+                  }
+                </div>
+                @if(trend().points.length>1){
+                  <svg viewBox="0 0 328 190" class="chart" role="group" aria-label="Борг у балах за версіями">
+                    <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0cac92" stop-opacity=".2"/><stop offset="1" stop-color="#0cac92" stop-opacity=".015"/></linearGradient></defs>
+                    @for(t of trend().ticks;track t.y){<path [attr.d]="'M33 '+t.y+'h276'" stroke="#dfe6ee" stroke-dasharray="4 4"/><text x="22" [attr.y]="t.y+4" text-anchor="end">{{t.v}}</text>}
+                    <polygon [attr.points]="'33,157 '+trend().line+' 309,157'" fill="url(#wash)"/>
+                    <polyline [attr.points]="trend().line" fill="none" stroke="#009780" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    @for(p of trend().points;track p.s.id;let i=$index){
+                      <g role="button" tabindex="0" (click)="openScan(p.s.id)" (keydown.enter)="openScan(p.s.id)" [attr.aria-label]="label(p.s)+' — '+p.s.debt+' балів'">
+                        <title>{{label(p.s)}} · {{p.s.debt}} балів</title>
+                        @if(p.s.id===scan()!.id){<circle [attr.cx]="p.x" [attr.cy]="p.y" r="10" fill="#009780" opacity=".16"/>}
+                        <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4.3" [attr.fill]="p.s.id===scan()!.id?'#009780':'white'" stroke="#009780" stroke-width="2.2"/>
+                        <text [attr.x]="p.x" y="181" text-anchor="middle">{{demo()?p.s.id:'#'+(i+1)}}</text>
+                      </g>
+                    }
+                  </svg>
+                } @else {<p class="empty small">Додайте ще одну версію, щоб побачити динаміку.</p>}
+                <div class="trend-note"><span class="dot"></span>Зважена сума порушень</div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>Пріоритетні порушення</h2><button class="text-btn" (click)="reset();nav('issues')">Усі порушення <ag-icon name="arrow"/></button></div>
+              <ng-container *ngTemplateOutlet="findings;context:{$implicit:r.findings.slice(0,5)}"/>
+            </section>
+          }
+          @if(page()==='map'){
+            <section class="panel map-panel large">
+              <div class="panel-head"><h2>Граф взаємодій</h2><span class="caption">Виберіть сервіс для деталей</span></div>
+              <ag-graph [report]="r" (choose)="openService($event)"/>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>Каталог сервісів <small>{{r.metrics.length}}</small></h2></div>
+              <div class="table-wrap">
+                <table><thead><tr><th>Сервіс</th><th>Файли</th><th>Вхідні</th><th>Вихідні</th><th>Нестабільність</th><th></th></tr></thead>
+                  <tbody>@for(m of r.metrics;track m.name){
+                    <tr><td><button class="title-link" (click)="openService(m)">{{m.name}}</button></td>
+                      <td>{{m.files}}</td><td>{{m.incoming}}</td><td>{{m.outgoing}}</td><td>{{m.instability??'—'}}</td>
+                      <td><button class="icon-btn" aria-label="Деталі сервісу" (click)="openService(m)"><ag-icon name="right"/></button></td>
+                    </tr>
+                  }</tbody>
+                </table>
+              </div>
+            </section>
+            <p class="explanation">Нестабільність — частка вихідних залежностей серед усіх унікальних вхідних та вихідних залежностей за посиланнями проєктів, HTTP і gRPC. Для ізольованого сервісу її не визначено.</p>
+          }
+          @if(page()==='issues'){
+            <section class="panel">
+              <div class="filters">
+                <label class="search"><ag-icon name="search"/><input type="search" aria-label="Пошук порушень" placeholder="Знайти файл, сервіс, опис…" [(ngModel)]="query"/></label>
+                <select aria-label="Рівень важливості" [(ngModel)]="severity"><option value="">Усі рівні</option>
+                  @for(k of severityKeys;track k){<option [value]="k">{{levels[k]}}</option>}
+                </select>
+                <select aria-label="Правило" [(ngModel)]="filterRule"><option value="">Усі правила</option>
+                  @for(k of ruleKeys;track k){<option [value]="k">{{rules[k][0]}}</option>}
+                </select>
+                <select aria-label="Сервіс" [(ngModel)]="filterService"><option value="">Усі сервіси</option>
+                  @for(k of services();track k){<option [value]="k">{{k}}</option>}
+                </select>
+                <button class="text-btn" (click)="reset()">Скинути</button>
+              </div>
+              <div class="filter-count">Знайдено {{filtered().length}} із {{r.findings.length}}</div>
+              <ng-container *ngTemplateOutlet="findings;context:{$implicit:filtered()}"/>
+            </section>
+          }
+          @if(page()==='readiness'){
+            <div class="readiness">
+              <section class="panel padded">
+                <h2>Якість API-контрактів</h2>
+                <div class="kpi-value"><strong>{{r.scores.readiness??'—'}}</strong><span>/ 100</span></div>
+                <p>Частка полів DTO з конкретним типом і операцій API з метаданими серед усіх перевірених елементів.</p>
+                @for(c of surface();track c.title){
+                  <div class="measure"><span>{{c.title}}</span><b>{{c.good}} / {{c.total}}</b></div>
+                  <progress [value]="c.good" [max]="c.total||1"></progress>
+                }
+              </section>
+              <section class="panel padded">
+                <h2>Семантичний аналіз</h2>
+                @if(r.ai;as ai){
+                  <div class="model"><ag-icon name="star"/>{{ai.model}}</div>
+                  <dl><dt>Провайдер</dt><dd>{{ai.provider}}</dd><dt>Джерело</dt><dd>{{ai.cached?'Кеш':ai.error?'Помилка':ai.inputTokens?'Модель':'Без запиту'}}</dd>
+                    <dt>Вхідні токени</dt><dd>{{ai.inputTokens}}</dd><dt>Вихідні токени</dt><dd>{{ai.outputTokens}}</dd>
+                    <dt>Відхилено пропозицій</dt><dd>{{ai.rejected}}</dd><dt>Пропущено фактів</dt><dd>{{ai.omitted}}</dd></dl>
+                } @else {
+                  <div class="model"><ag-icon name="shield"/>Статичний режим</div>
+                  <p>Для цього знімка модель не викликалась. Оцінка готовності ґрунтується на типах і метаданих API.</p>
+                  <p>Щоб перевірити межі доменів і отримати поради ШІ, запустіть гібридне сканування у власному проєкті з підключеною моделлю.</p>
+                }
+              </section>
+            </div>
+            <section class="panel"><div class="panel-head"><h2>Контракти й межі доменів</h2></div>
+              <ng-container *ngTemplateOutlet="findings;context:{$implicit:contextIssues()}"/>
+            </section>
+          }
+          @if(page()==='overview'){
+            <details class="explanation"><summary>Як розраховано показники?</summary>
+              <p>Борг D дорівнює сумі ваг порушень. Критичне додає 10 балів, попередження 4, інформаційне 1. Здоров’я дорівнює 100 / (1 + D / (10 × N)), де N — кількість сервісів із файлами, щонайменше один.</p>
+              <p>Готовність до ШІ визначається за типами DTO та описами операцій. Показники є орієнтирами. Один і той самий знімок може мати різні оцінки за різних політик.</p>
+            </details>
+          }
+        } @else {
+          <section class="panel empty"><ag-icon name="upload"/><h2>Завантажте перший знімок</h2>
+            <p>Оберіть ZIP із кодом C#, файл проєкту, Git-диф або публічний репозиторій GitHub.</p>
+            <button class="btn primary" (click)="show('scan')">Сканувати код<ag-icon name="arrow"/></button>
+            @if(history().length){<button class="text-btn" (click)="nav('history')">Історія сканувань</button>}
+          </section>
+        }
+      }
+    </main>
+  </div>
+</div>
+
+<ng-template #findings let-list>
+  <div class="issue-list">
+    @for(i of list;track $index){
+      <button class="issue-row" (click)="openIssue(i)">
+        <span [class]="'tag '+i.severity"><i class="dot"></i>{{i.severity==='Critical'?'Критичне':i.severity==='Warning'?'Попередження':'Інформація'}}</span>
+        <span class="issue-title"><b>{{i.message}}</b><small>{{ruleLabel(i.rule)}} @if(i.previous){ · базова версія}</small></span>
+        <span class="svc">{{i.evidence.service}}</span>
+        <code>{{fileName(i.evidence.at.file)}}:{{i.evidence.at.line}}</code>
+        <ag-icon name="right"/>
+      </button>
+    } @empty {
+      <div class="empty small"><ag-icon name="ok"/>За вибраними умовами порушень не виявлено.</div>
+    }
+  </div>
+</ng-template>
+
+@if(notice()){<div class="toast" role="status"><ag-icon name="ok"/>{{notice()}}</div>}
+<dialog #dialog aria-labelledby="modal-title" [class.wide]="modal()==='compare'||modal()==='issue'||modal()==='service'" (cancel)="close()" (click)="onBackdrop($event)">
+  <div class="modal-head">
+    <h2 id="modal-title">{{modalTitles[modal()]}}</h2>
+    <button class="icon-btn" aria-label="Закрити" (click)="close()"><ag-icon name="close"/></button>
+  </div>
+  @if(error() && modal()){<div class="note error" role="alert">{{error()}}</div>}
+  @switch(modal()){
+    @case('login'){
+      <form (ngSubmit)="loginSubmit()">
+        <p>Використайте обліковий запис, який створив адміністратор вашого сервера.</p>
+        <label>Ім’я користувача<input name="login" required autofocus autocomplete="username" [(ngModel)]="login" maxlength="50"/></label>
+        <label>Пароль<input name="password" type="password" required autocomplete="current-password" [(ngModel)]="password" maxlength="200"/></label>
+        <button class="btn primary block" type="submit" [disabled]="busy()||!login||!password">Увійти <ag-icon name="arrow"/></button>
+      </form>
+    }
+    @case('project'){
+      <form (ngSubmit)="createProject()">
+        <label>Назва проєкту<input name="project" placeholder="Наприклад, Atlas Commerce" required autofocus [(ngModel)]="name" maxlength="80"/></label>
+        <p>Новий проєкт отримає стандартну політику з усіма сімома правилами.</p>
+        <button class="btn primary block" type="submit" [disabled]="busy()||!name.trim()">Створити проєкт</button>
+      </form>
+    }
+    @case('account'){
+      <form (ngSubmit)="addUser()">
+        <label>Ім’я користувача<input name="account" required autofocus autocomplete="off" [(ngModel)]="name" maxlength="50"/></label>
+        <label>Пароль<input type="password" name="new-password" autocomplete="new-password" required placeholder="Щонайменше 12 символів" [(ngModel)]="password" maxlength="200"/></label>
+        <label>Роль<select [(ngModel)]="role" name="role"><option value="Developer">Розробник</option><option value="Architect">Архітектор</option><option value="Admin">Адміністратор</option></select></label>
+        <button class="btn primary block" [disabled]="busy()||!name||password.length<12">Додати учасника</button>
+      </form>
+    }
+    @case('demo'){
+      <p>Перевірте одну з версій Mercury Shop за поточними правилами. Демо використовує статичний аналіз.</p>
+      <label>Версія прикладу<select [(ngModel)]="demoVersion">@for(v of revisions();track v.version){<option [ngValue]="v.version">Mercury Shop · v{{v.version}}</option>}</select></label>
+      <button class="btn primary block" (click)="preview(project()!.policy)" [disabled]="busy()"><ag-icon name="play"/>Перевірити приклад</button>
+      <button class="btn block" (click)="nav('rules')"><ag-icon name="rules"/>Налаштувати правила</button>
+      @if(!user()){<button class="text-btn center" (click)="show('login')">Увійти для аналізу власного коду <ag-icon name="arrow"/></button>}
+      @else if(manage()){<button class="text-btn center" (click)="show('project')">Створити власний проєкт <ag-icon name="arrow"/></button>}
+    }
+    @case('scan'){
+      <form (ngSubmit)="startScan()">
+        <div class="segmented">
+          <button type="button" [class.current]="source==='file'" (click)="setSource('file')"><ag-icon name="file"/>Файл</button>
+          <button type="button" [class.current]="source==='git'" (click)="setSource('git')"><ag-icon name="link"/>GitHub</button>
+        </div>
+        @if(source==='file'){
+          <label class="drop" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault();changeFile($event.dataTransfer?.files?.[0])">
+            <input type="file" aria-label="Вибрати файл" accept=".zip,.diff,.patch,.cs,.csproj,.sln,.slnx,.json" (change)="changeFile($any($event.target).files[0])"/>
+            <ag-icon [name]="file?'file':'upload'"/><b>{{file?.name||'Виберіть файл або перетягніть сюди'}}</b>
+            <small>ZIP, C#, .csproj, .sln, .slnx, OpenAPI або Git-диф · до 20 МіБ</small>
+          </label>
+        } @else {
+          <label>Публічний репозиторій GitHub<input type="url" name="url" [(ngModel)]="repository" (ngModelChange)="setSource('git')" placeholder="https://github.com/owner/repo"/></label>
+        }
+        @let ready=source==='git'?!!repository:!!file;
+        @if(ready && !inspected){<button class="text-btn" type="button" (click)="inspect()" [disabled]="busy()">Обрати корені .csproj <ag-icon name="down"/></button>}
+        @if(inspected){
+          @if(roots.length){
+            <label>Корені .csproj<select multiple name="roots" [(ngModel)]="chosen" (ngModelChange)="baseline=''">@for(root of roots;track root){<option [value]="root">{{root}}</option>}</select>
+              <small>Без вибору перевіряються всі проєкти. Ctrl або Cmd для кількох рядків.</small>
+            </label>
+            @if(chosen.length){<button type="button" class="text-btn" (click)="chosen=[]">Вибрати всі</button>}
+          } @else {<small>Окремих проєктів .csproj не знайдено.</small>}
+        }
+        <label>Режим аналізу<select name="mode" [(ngModel)]="mode">@for(k of modeKeys;track k){<option [value]="k" [disabled]="k!=='Static'&&!aiEnabled()">{{modes[k]}}</option>}</select></label>
+        @if(mode!=='Static'){<p class="notice-inline">{{user()?.provider}} · {{user()?.model}}. До моделі надсилаються назви сервісів, сигнатури та скорочені факти без тіл методів.</p>}
+        @else if(!aiEnabled()){<small>Модель ШІ на сервері не підключена.</small>}
+        @if(done().length){
+          <label>Базова версія для перевірки контрактів<select name="baseline" [(ngModel)]="baseline"><option value="">Без порівняння</option>@for(s of done();track s.id){<option [value]="s.id">{{label(s)}}</option>}</select></label>
+        }
+        <button class="btn primary block" type="submit" [disabled]="!ready||busy()"><ag-icon name="play"/>Запустити сканування</button>
+      </form>
+    }
+    @case('progress'){
+      @if(active();as job){
+        <h3>{{job.fileName}}</h3>
+        <div class="measure"><span>{{progress()}}</span><b>{{job.progress}} %</b></div>
+        <progress max="100" [value]="job.progress"></progress>
+        <p>Вікно можна закрити. Сканування продовжиться у фоновому режимі.</p>
+        <button class="btn block" (click)="close()">Згорнути</button>
+      }
+    }
+    @case('issue'){
+      @if(selected();as i){
+        <div class="row"><span [class]="'tag '+i.severity"><i class="dot"></i>{{levels[i.severity]}}</span><span class="svc">{{i.evidence.service}}</span><small>{{rules[i.rule][0]}}</small></div>
+        <h3 class="issue-h">{{i.message}}</h3>
+        @if(i.previous){<p class="danger">Посилання на попередню версію контракту.</p>}
+        <div class="evidence">
+          <div><ag-icon name="file"/>{{i.evidence.at.file}}</div>
+          <pre><span>{{i.evidence.at.line}}</span>{{i.evidence.at.snippet}}</pre>
+        </div>
+        <small>Нормалізований фрагмент коду · рядок {{i.evidence.at.line}}</small>
+        <div class="recommend"><h3><ag-icon name="shield"/>Рекомендація</h3><p>{{i.tip}}</p></div>
+        @if(i.aiTip){<div class="recommend ai"><h3><ag-icon name="star"/>Пропозиція ШІ</h3><p>{{i.aiTip}}</p><small>Потребує перевірки розробником.</small></div>}
+      }
+    }
+    @case('service'){
+      @if(service();as s){
+        <h3 class="issue-h">{{s.name}}</h3>
+        <dl><dt>Файли</dt><dd>{{s.files}}</dd><dt>Вхідні залежності</dt><dd>{{s.incoming}}</dd>
+          <dt>Вихідні залежності</dt><dd>{{s.outgoing}}</dd><dt>Нестабільність</dt><dd>{{s.instability??'—'}}</dd></dl>
+        <h3>Зв’язки</h3>
+        @for(f of serviceLinks();track $index){
+          <div class="member">{{f.service}} <ag-icon name="arrow"/> {{f.target}} <span class="spacer"></span><code>{{f.kind}}</code></div>
+        } @empty {<p>Прямих зв’язків не виявлено.</p>}
+        <h3 class="issue-h">Порушення · {{serviceIssues().length}}</h3>
+        @for(i of serviceIssues();track $index){<button class="item-link" (click)="openIssue(i)"><i [class]="'dot '+i.severity"></i>{{i.message}}<ag-icon name="right"/></button>}
+      }
+    }
+    @case('compare'){
+      <div class="duo">
+        <label>Попередня версія<select [(ngModel)]="before" (ngModelChange)="delta.set(null)">@for(s of done();track s.id){<option [value]="s.id">{{label(s)}}</option>}</select></label>
+        <label>Наступна версія<select [(ngModel)]="after" (ngModelChange)="delta.set(null)">@for(s of done();track s.id){<option [value]="s.id">{{label(s)}}</option>}</select></label>
+      </div>
+      <button class="btn block" (click)="compare()" [disabled]="before===after||busy()"><ag-icon name="compare"/>Порівняти</button>
+      @if(delta();as d){
+        <div class="summary"><span class="danger">Нові · {{d.added.length}}</span><span class="good">Зникли · {{d.removed.length}}</span><span>Без змін · {{d.unchanged}}</span></div>
+        @for(i of d.added;track $index){<button class="item-link" (click)="openIssue(i)"><b class="danger">+</b> {{i.message}}<ag-icon name="right"/></button>}
+        @for(i of d.removed;track $index){<button class="item-link" (click)="openIssue(i)"><b class="good">−</b> {{i.message}}<ag-icon name="right"/></button>}
+        <p>Зміни можуть залежати від вибраних правил, режиму та повноти джерел.</p>
+      }
+    }
+    @case('export'){
+      <p>Зберегти весь результат сканування {{scan()?.fileName}} разом із правилами, оцінками та рекомендаціями.</p>
+      <button class="btn block" (click)="exportJson()"><ag-icon name="code"/>Завантажити JSON</button>
+      <button class="btn block" (click)="print()"><ag-icon name="print"/>Друк або збереження PDF</button>
+    }
+  }
+</dialog>
+@if(report();as r){
+  <section class="print-only">
+    <h1>ArchGuard AI · {{project()?.name}}</h1>
+    <p>{{scan()?.fileName}} · {{modes[r.mode]}} аналіз · {{date(scan()!)}}</p>
+    <p>Здоров’я {{r.scores.health}} / 100 · Готовність до ШІ {{r.scores.readiness??'—'}} / 100 · Борг {{r.scores.debt}} · Порушення {{r.findings.length}}</p>
+    @if(scan()?.sha256){<p>SHA-256 {{scan()?.sha256}}</p>}
+    @for(w of r.model.warnings;track w){<p>{{w}}</p>}
+    @if(r.ai;as ai){<p>ШІ · {{ai.model}} · Відхилено {{ai.rejected}} · Пропущено {{ai.omitted}} {{ai.error}}</p>}
+    <h2>Правила</h2>
+    <p>@for(k of ruleKeys;track k){@if(r.policy.rules[k]){ {{rules[k][0]}} ({{r.policy.rules[k]}}) · }}</p>
+    @for(p of r.policy.syncPairs;track $index){<p>{{p.from}} → {{p.to}}</p>}
+    <h2>Сервіси</h2>
+    <table><thead><tr><th>Сервіс</th><th>Файли</th><th>Вхідні</th><th>Вихідні</th><th>Нестабільність</th></tr></thead>
+      <tbody>@for(m of r.metrics;track m.name){<tr><td>{{m.name}}</td><td>{{m.files}}</td><td>{{m.incoming}}</td><td>{{m.outgoing}}</td><td>{{m.instability??'—'}}</td></tr>}</tbody>
+    </table>
+    <h2>Результати перевірки</h2>
+    @for(i of r.findings;track $index){
+      <article><h3>{{$index+1}}. {{i.message}}</h3>
+        <p>{{levels[i.severity]}} · {{rules[i.rule][0]}} · {{i.previous?'Базова версія · ':''}}{{i.evidence.at.file}}:{{i.evidence.at.line}}</p>
+        <code>{{i.evidence.at.snippet}}</code><p>{{i.tip}}</p>
+        @if(i.aiTip){<p>Пропозиція ШІ · {{i.aiTip}}</p>}
+      </article>
+    } @empty {<p>У межах перевірки порушень не виявлено.</p>}
+  </section>
+}

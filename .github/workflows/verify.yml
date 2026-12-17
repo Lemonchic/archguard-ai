@@ -1,0 +1,29 @@
+name: Verify ArchGuard
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Test rules and build client
+        run: |
+          dotnet test -c Release
+          npm ci --prefix web --no-fund --ignore-scripts
+          npm run build --prefix web
+      - name: Compose and test the public HTTP surface
+        run: |
+          export POSTGRES_PASSWORD=$(openssl rand -hex 32) ADMIN_PASSWORD=$(openssl rand -hex 24)
+          docker compose -f compose.yaml -f compose.ai.yaml config --quiet
+          docker compose up --wait --build --wait-timeout 180 || { docker compose logs --tail=45; exit 1; }
+          node web/smoke.mjs || { docker compose logs --tail=45; exit 1; }

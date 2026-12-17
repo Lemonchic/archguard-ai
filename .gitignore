@@ -1,4 +1,5 @@
 /.work/
+/models/
 /output/
 /thesis/
 .env

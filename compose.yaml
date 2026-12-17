@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: archguard
+      POSTGRES_USER: archguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "archguard", "-d", "archguard"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  api:
+    build: .
+    environment:
+      ConnectionStrings__ArchGuard: Host=postgres;Database=archguard;Username=archguard;Password=${POSTGRES_PASSWORD}
+      Admin__Name: ${ADMIN_NAME:-admin}
+      Admin__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      AI_PROVIDER: ${AI_PROVIDER:-Disabled}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_ENDPOINT: ${AI_ENDPOINT:-http://host.docker.internal:8081/v1/chat/completions}
+      AI_API_KEY: ${AI_API_KEY:-}
+      Logging__LogLevel__Default: Warning
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  web:
+    build: ./web
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+volumes:
+  pgdata:

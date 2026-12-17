@@ -88,16 +88,16 @@ public static class Accounts
                     new Claim("sub", user.Id.ToString()), new Claim("name", user.Name), new Claim("role", user.Role)
                 ], expires: expires, signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
             return Results.Ok(new { token = new JwtSecurityTokenHandler().WriteToken(token), expires, user.Name, user.Role });
-        }).RequireRateLimiting("login");
+        }).RequireRateLimiting("login").WithSummary("Видати токен користувача на вісім годин").Produces(200).Produces(401);
         app.MapGet("/api/accounts", async (ArchDb db, CancellationToken ct) =>
             await db.Accounts.OrderBy(a => a.Name).Select(a => new { a.Name, a.Role }).ToListAsync(ct))
-            .RequireAuthorization("admin");
+            .RequireAuthorization("admin").WithSummary("Переглянути учасників робочого простору");
         app.MapPost("/api/accounts", async (CreateAccount data, ArchDb db, CancellationToken ct) =>
         {
             var account = Make(data);
             db.Accounts.Add(account);
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { account.Name, account.Role });
-        }).RequireAuthorization("admin");
+        }).RequireAuthorization("admin").WithSummary("Додати учасника з обраною роллю").Produces(200).ProducesProblem(409);
     }
 }

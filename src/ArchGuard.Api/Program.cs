@@ -72,7 +72,8 @@ app.UseAuthorization();
 app.MapOpenApi();
 app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "ArchGuard AI v1"));
 app.MapGet("/health", async (ArchDb db, CancellationToken ct) =>
-    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503));
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))
+    .WithSummary("Перевірити підключення до PostgreSQL").Produces(200).Produces(503);
 app.MapHub<ProgressHub>("/hub/progress", o => o.CloseOnAuthenticationExpiration = true);
 Accounts.Map(app);
 Projects.Map(app);

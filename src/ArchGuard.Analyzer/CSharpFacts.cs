@@ -11,6 +11,7 @@ public sealed partial class Extractor
 {
     readonly HashSet<string> contexts = new(StringComparer.Ordinal);
     readonly HashSet<string> entities = new(StringComparer.Ordinal);
+    readonly HashSet<string> domainTypes = new(StringComparer.Ordinal);
     readonly Dictionary<string, string?> subscribers = new(StringComparer.Ordinal);
 
     static bool IsContext(TypeDeclarationSyntax t) =>
@@ -63,10 +64,7 @@ public sealed partial class Extractor
             }
             if (t.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Any(n =>
                     n.Name.ToString().Split('.').Any(p => p is "Domain" or "Entities")) && !Dto(t))
-            {
-                entities.Add(name);
-                Register(name, service);
-            }
+                domainTypes.Add(name);
             foreach (var a in t.AttributeLists.SelectMany(l => l.Attributes).Where(a => Tag(a) == "Table"))
             {
                 if (FirstArg(a) is not { } table) continue;
@@ -104,11 +102,12 @@ public sealed partial class Extractor
             {
                 var name = n.Identifier.ValueText;
                 var store = name.EndsWith("DbContext", StringComparison.Ordinal) || contexts.Contains(name);
-                var entity = entities.Contains(name) || type.ToString().Contains(".Domain.", StringComparison.Ordinal);
+                var entity = entities.Contains(name) || domainTypes.Contains(name) || type.ToString().Contains(".Domain.", StringComparison.Ordinal);
                 if (!store && !entity) continue;
                 if (n.Parent is QualifiedNameSyntax q && q.Left == n) continue;
                 var owner = Resolve(name);
-                Emit(n, store ? Kind.DbContext : Kind.Entity, name, owner, snippet: type.ToString());
+                if (store || entities.Contains(name))
+                    Emit(n, store ? Kind.DbContext : Kind.Entity, name, owner, snippet: type.ToString());
                 if (controller) Emit(n, Kind.Controller, name, owner, store ? "DbContext" : "Domain", snippet: type.ToString());
             }
         }
@@ -167,12 +166,17 @@ public sealed partial class Extractor
         }
 
         var clients = new Dictionary<string, string>(StringComparer.Ordinal);
+        var groups = new Dictionary<(SyntaxNode, string), string>();
         var locals = new Dictionary<(SyntaxNode, string), (int Offset, string Value)>();
         static SyntaxNode Scope(SyntaxNode n) => n.Ancestors().First(a => a is BlockSyntax or CompilationUnitSyntax);
         foreach (var v in root.DescendantNodes().OfType<VariableDeclaratorSyntax>())
         {
             if (v.Parent?.Parent is LocalDeclarationStatementSyntax && Literal(v.Initializer?.Value) is { } value)
                 locals[(Scope(v), v.Identifier.ValueText)] = (v.SpanStart, value);
+            if (v.Initializer?.Value is InvocationExpressionSyntax group &&
+                group.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "MapGroup" } &&
+                Literal(group.ArgumentList.Arguments.FirstOrDefault()?.Expression) is { } prefix)
+                groups[(Scope(v), v.Identifier.ValueText)] = prefix.TrimEnd('/');
             if (v.Initializer?.Value is ObjectCreationExpressionSyntax obj)
             {
                 Dependency(obj.Type, v.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } t && Controller(t));
@@ -207,7 +211,8 @@ public sealed partial class Extractor
             {
                 var documented = call.Ancestors().TakeWhile(n => n is MemberAccessExpressionSyntax or InvocationExpressionSyntax)
                     .OfType<MemberAccessExpressionSyntax>().Any(a => a.Name.Identifier.Text is "WithOpenApi" or "Produces" or "WithSummary");
-                Emit(call, Kind.Endpoint, $"{op[3..].ToUpperInvariant()} {resource}", documented: documented,
+                var prefix = groups.GetValueOrDefault((Scope(call), access.Expression.GetLastToken().ValueText)) ?? "";
+                Emit(call, Kind.Endpoint, $"{op[3..].ToUpperInvariant()} {prefix}/{resource.TrimStart('/')}", documented: documented,
                     snippet: $"{op}(\"{resource}\", …)");
             }
             else if (op is "GetAsync" or "GetStringAsync" or "GetStreamAsync" or "GetByteArrayAsync" or "GetFromJsonAsync"

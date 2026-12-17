@@ -24,7 +24,7 @@ public sealed class Audit(ILLMService? ai = null)
         policy.Validate();
         progress ??= _ => Task.CompletedTask;
         await progress(10);
-        var model = Extractor.Extract(files, roots, ct);
+        var model = Extractor.Extract(files, roots, ct, baseline);
         if (baseline != null && (baseline.Partial || model.Partial))
         {
             model = model with { Warnings = [.. model.Warnings, "Порівняння контрактів потребує двох повних знімків."] };

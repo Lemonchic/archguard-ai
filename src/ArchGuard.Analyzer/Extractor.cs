@@ -11,6 +11,7 @@ namespace ArchGuard.Analyzer;
 public sealed partial class Extractor
 {
     readonly Dictionary<string, int> services = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, string> projectOwners = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, string?> owners = new(StringComparer.OrdinalIgnoreCase);
     readonly List<Fact> facts = [];
     readonly List<string> warnings = [];
@@ -79,7 +80,7 @@ public sealed partial class Extractor
             {
                 if (e.Attribute("Include")?.Value is not { Length: > 0 } path || path.Contains("$(")) continue;
                 var project = ProjectName(path);
-                var target = ServiceName(project);
+                var target = projectOwners.GetValueOrDefault(project) ?? ServiceName(project);
                 if (string.IsNullOrWhiteSpace(target) || target.Length > 100 || target.Any(char.IsControl)) continue;
                 services.TryAdd(target, 0);
                 Add(new(owner, Kind.Project, project,
@@ -93,19 +94,32 @@ public sealed partial class Extractor
         }
     }
 
-    public static ArchIR Extract(Source[] files, string[]? roots = null, CancellationToken ct = default)
-        => new Extractor().Parse(files, roots ?? [], ct);
+    public static ArchIR Extract(Source[] files, string[]? roots = null, CancellationToken ct = default, ArchIR? baseline = null)
+        => new Extractor().Parse(files, roots ?? [], ct, baseline);
 
-    ArchIR Parse(Source[] files, string[] roots, CancellationToken ct)
+    ArchIR Parse(Source[] files, string[] roots, CancellationToken ct, ArchIR? baseline)
     {
         if (files.Length == 0) throw new InvalidDataException("Джерела відсутні.");
-        var projects = files.Where(f => f.Path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
-            .Select(f => (File: f, Prefix: f.Path[..(f.Path.LastIndexOf('/') + 1)], Name: ServiceName(ProjectName(f.Path))))
+        var csproj = files.Where(f => f.Path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (csproj.Length > 512) throw new InvalidDataException("Понад 512 проєктів в одному знімку.");
+        // ponytail: найдовший спільний префікс вебпроєкту та бібліотеки. Для нестандартних назв потрібна явна карта меж.
+        var hosts = csproj.Where(p => p.Text.Contains("Microsoft.NET.Sdk.Web", StringComparison.OrdinalIgnoreCase)
+                || Path.GetExtension(ProjectName(p.Path)).ToLowerInvariant() is ".api" or ".web")
+            .Select(p => ServiceName(ProjectName(p.Path))).OrderByDescending(n => n.Length).ToArray();
+        foreach (var p in csproj)
+        {
+            var name = ProjectName(p.Path);
+            var owner = hosts.FirstOrDefault(h => name.Equals(h, StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith(h + ".", StringComparison.OrdinalIgnoreCase)) ?? ServiceName(name);
+            projectOwners.TryAdd(name, owner);
+        }
+        var projects = csproj.Select(f => (File: f, Prefix: f.Path[..(f.Path.LastIndexOf('/') + 1)], Name: projectOwners[ProjectName(f.Path)]))
             .OrderByDescending(p => p.Prefix.Length).ThenBy(p => p.File.Path, StringComparer.Ordinal).ToArray();
-        if (projects.Length > 512) throw new InvalidDataException("Понад 512 проєктів в одному знімку.");
         if (roots.Any(r => !projects.Any(p => p.File.Path == r)))
             throw new InvalidDataException("Вибраний файл .csproj відсутній в архіві.");
         partial = files.Any(f => f.Added != null);
+        if (partial && baseline != null)
+            foreach (var s in baseline.Services) services.TryAdd(s.Name, 0);
         if (partial) warnings.Add("Аналіз дифу охоплює додані рядки. Граф і оцінки неповні, видалення контрактів не перевіряються.");
         foreach (var f in files.Where(f => Path.GetExtension(f.Path).ToLowerInvariant() is ".sln" or ".slnx"))
         {
@@ -116,7 +130,7 @@ public sealed partial class Extractor
                 warnings.Add($"{f.Path} — не розпізнано списку проєктів. Перевірено файли за каталогами.");
             foreach (var path in refs)
             {
-                var name = ServiceName(ProjectName(path));
+                var name = projectOwners.GetValueOrDefault(ProjectName(path)) ?? ServiceName(ProjectName(path));
                 if (projects.Length == 0 && name.Length is > 0 and <= 100 && !name.Any(char.IsControl))
                     services.TryAdd(name, 0);
                 else if (!projects.Any(p => p.Name == name))
@@ -139,6 +153,8 @@ public sealed partial class Extractor
             var project = projects.FirstOrDefault(p => f.Path.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase));
             if (roots.Length != 0 && (project.File == null || !roots.Contains(project.File.Path))) continue;
             var name = project.Name ?? GuessName(f.Path);
+            if (f.Added != null && baseline != null)
+                name = baseline.Services.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name ?? name;
             if (string.IsNullOrWhiteSpace(name) || name.Length > 100) throw new InvalidDataException("Некоректний ідентифікатор сервісу.");
             services[name] = services.GetValueOrDefault(name) + 1;
             if (extension == ".json") { OpenApi(f, name); continue; }

@@ -12,13 +12,13 @@ public static class Demo
     public static void Map(WebApplication app)
     {
         var revisions = new Lazy<Task<object[]>>(Build);
-        app.MapGet("/api/demo", () => revisions.Value);
+        app.MapGet("/api/demo", () => revisions.Value).WithSummary("Отримати сім демонстраційних знімків");
         app.MapPost("/api/demo/{version:int}/scan", async (int version, Policy policy, CancellationToken ct) =>
         {
             if (version is < 1 or > Count) return Results.NotFound();
             var baseline = version == 1 ? null : Analyzer.Extractor.Extract(Sources(version - 1), ct: ct);
             return Results.Ok(await new Audit().RunAsync(Sources(version), policy, baseline: baseline, ct: ct));
-        }).RequireRateLimiting("uploads");
+        }).RequireRateLimiting("uploads").WithSummary("Застосувати правила до демоверсії без збереження").Produces<Report>();
         app.MapGet("/api/demo/{version:int}.zip", (int version) =>
         {
             if (version is < 1 or > Count) return Results.NotFound();
@@ -32,7 +32,7 @@ public static class Demo
                     writer.Write(file.Text);
                 }
             return Results.File(bytes.ToArray(), "application/zip", $"Mercury-v{version}.zip");
-        });
+        }).WithSummary("Завантажити вихідні файли прикладу").Produces(200, contentType: "application/zip").Produces(404);
     }
 
     static async Task<object[]> Build()

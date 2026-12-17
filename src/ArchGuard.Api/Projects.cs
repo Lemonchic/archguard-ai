@@ -32,9 +32,10 @@ public static class Projects
         {
             name = user.Identity!.Name, role = user.FindFirstValue("role"),
             ai.Provider, ai.Model, policy = Policy.Default
-        });
+        }).WithSummary("Отримати поточну роль, модель і стандартні правила");
         api.MapGet("/projects", async (ArchDb db, CancellationToken ct) =>
-            (await db.Projects.AsNoTracking().OrderByDescending(p => p.Created).ToArrayAsync(ct)).Select(View));
+            (await db.Projects.AsNoTracking().OrderByDescending(p => p.Created).ToArrayAsync(ct)).Select(View))
+            .WithSummary("Переглянути проєкти команди");
         api.MapPost("/projects", async (ProjectName input, ArchDb db, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 80 || input.Name.Any(char.IsControl))
@@ -43,10 +44,11 @@ public static class Projects
             db.Add(p);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/projects/{p.Id}", View(p));
-        }).RequireAuthorization("manage");
+        }).RequireAuthorization("manage").WithSummary("Створити проєкт зі стандартними правилами").Produces(201).ProducesProblem(409);
 
         api.MapGet("/projects/{id:guid}", async (Guid id, ArchDb db, CancellationToken ct) =>
-            await db.Projects.FindAsync([id], ct) is { } p ? Results.Ok(View(p)) : Results.NotFound());
+            await db.Projects.FindAsync([id], ct) is { } p ? Results.Ok(View(p)) : Results.NotFound())
+            .WithSummary("Отримати проєкт і його політику").Produces(200).Produces(404);
         api.MapPut("/projects/{id:guid}/policy", async (Guid id, Policy policy, ArchDb db, CancellationToken ct) =>
         {
             policy.Validate();
@@ -55,7 +57,7 @@ public static class Projects
             p.PolicyJson = JsonSerializer.Serialize(policy, Wire.Json);
             await db.SaveChangesAsync(ct);
             return Results.Ok(View(p));
-        }).RequireAuthorization("manage");
+        }).RequireAuthorization("manage").WithSummary("Зберегти політику для майбутніх сканувань").Produces(200).ProducesProblem(400);
         api.MapPost("/inspect", async (HttpRequest request, Uploads uploads, CancellationToken ct) =>
         {
             if (!request.HasFormContentType) return Results.BadRequest();
@@ -65,22 +67,25 @@ public static class Projects
                 upload.Sha256, count = upload.Files.Length,
                 roots = upload.Files.Select(f => f.Path).Where(s => s.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)).Order()
             });
-        }).Accepts<UploadForm>("multipart/form-data").RequireRateLimiting("uploads");
+        }).Accepts<UploadForm>("multipart/form-data").RequireRateLimiting("uploads")
+            .WithSummary("Переглянути контрольну суму й доступні корені .csproj").Produces(200).ProducesProblem(400);
 
-        api.MapPost("/projects/{id:guid}/scans", Enqueue).Accepts<UploadForm>("multipart/form-data").RequireRateLimiting("uploads");
+        api.MapPost("/projects/{id:guid}/scans", Enqueue).Accepts<UploadForm>("multipart/form-data").RequireRateLimiting("uploads")
+            .WithSummary("Додати знімок у чергу сканувань").Produces(202).ProducesProblem(400).Produces(429);
         api.MapGet("/projects/{id:guid}/scans", async (Guid id, int? limit, int? offset, ArchDb db, CancellationToken ct) =>
             await Summaries(db.Scans.Where(s => s.ProjectId == id).OrderByDescending(s => s.Created)
-                .Skip(Math.Max(offset ?? 0, 0)).Take(Math.Clamp(limit ?? 100, 1, 200))).ToListAsync(ct));
+                .Skip(Math.Max(offset ?? 0, 0)).Take(Math.Clamp(limit ?? 100, 1, 200))).ToListAsync(ct))
+            .WithSummary("Отримати історію проєкту від нових знімків до старих");
         api.MapGet("/scans/{id:guid}", async (Guid id, ArchDb db, CancellationToken ct) =>
             await Summaries(db.Scans.Where(s => s.Id == id)).SingleOrDefaultAsync(ct) is { } row
-                ? Results.Ok(row) : Results.NotFound());
+                ? Results.Ok(row) : Results.NotFound()).WithSummary("Перевірити стан сканування").Produces(200).Produces(404);
         api.MapGet("/scans/{id:guid}/report", async (Guid id, bool? download, ArchDb db, HttpResponse response, CancellationToken ct) =>
         {
             var json = await db.Scans.Where(s => s.Id == id).Select(s => s.ReportJson).SingleOrDefaultAsync(ct);
             if (json == null) return Results.NotFound();
             if (download == true) response.Headers.ContentDisposition = $"attachment; filename=archguard-{id}.json";
             return Results.Text(json, "application/json");
-        });
+        }).WithSummary("Завантажити результат аудиту з моделлю ArchIR").Produces<Report>().Produces(404);
         api.MapGet("/scans/{id:guid}/compare/{before:guid}", async (Guid id, Guid before, ArchDb db, CancellationToken ct) =>
         {
             var pair = await db.Scans.Where(s => (s.Id == before || s.Id == id) && s.State == ScanState.Completed)
@@ -88,7 +93,7 @@ public static class Projects
             if (pair.Length != 2 || pair[0].ProjectId != pair[1].ProjectId) return Results.NotFound();
             Report Get(Guid key) => JsonSerializer.Deserialize<Report>(pair.Single(s => s.Id == key).ReportJson!, Wire.Json)!;
             return Results.Ok(Audit.Compare(Get(before), Get(id)));
-        });
+        }).WithSummary("Порівняти два завершені сканування одного проєкту").Produces<Delta>().Produces(404);
     }
 
     static async Task<IResult> Enqueue(Guid id, HttpRequest request, ArchDb db, Uploads uploads,

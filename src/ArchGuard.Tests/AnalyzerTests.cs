@@ -10,6 +10,48 @@ namespace ArchGuard.Tests;
 public class AnalyzerTests
 {
     [Fact]
+    public async Task InternalLibrariesDoNotProduceServiceCyclesOrDatabaseFindings()
+    {
+        var r = await Scan(
+            new("Web/Checkout.Api.csproj", """<Project><ProjectReference Include="../Client/Checkout.Client.csproj"/></Project>"""),
+            new("Client/Checkout.Client.csproj", """<Project><ProjectReference Include="../Core/Checkout.Domain.csproj"/></Project>"""),
+            new("Core/Checkout.Domain.csproj", "<Project/>"),
+            new("Core/Money.cs", "namespace Checkout.Domain; public record Money(decimal Amount);"),
+            new("Client/Price.cs", "public class Invoice(Money total) {}"),
+            new("Other/Other.Api.csproj", "<Project/>"),
+            new("Other/Price.cs", "public class Product(Money price) {}"));
+        Assert.Equal(2, r.Model.Services.Length);
+        Assert.Empty(r.Components);
+        Assert.Empty(r.Findings);
+    }
+
+    [Fact]
+    public async Task GroupedRoutesKeepThePrefixAndMetadata()
+    {
+        var r = await Scan(new Source("Store/App.cs", """
+            var group = app.MapGroup("/api");
+            group.MapGet("/v1", Handler).WithSummary("Inventory");
+            """));
+        Assert.Equal("GET /api/v1", Assert.Single(r.Model.Facts).Name);
+        Assert.Empty(r.Findings);
+    }
+
+    [Fact]
+    public async Task BaselineSuppliesUnchangedServiceNamesToDiffWithoutInventingEdges()
+    {
+        var files = Input.Read("work.diff", """
+            --- a/Shop/App.cs
+            +++ b/Shop/App.cs
+            @@ -1,0 +1 @@
+            +await client.GetAsync("https://billing/pay");
+            """u8.ToArray());
+        var r = await new Audit().RunAsync(files, Policy.Default, baseline: Extractor.Extract([
+            new("Shop/App.cs", ""), new("Billing/B.cs", """client.GetAsync("http://shop");""")]));
+        Assert.Equal(Rule.Sync, Assert.Single(r.Findings).Rule);
+        Assert.Empty(r.Components);
+    }
+
+    [Fact]
     public async Task UsesLocalUrlOnlyWhenItIsNotReassigned()
     {
         var r = await Scan(new("Orders/A.cs", """

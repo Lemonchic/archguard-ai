@@ -61,6 +61,11 @@ function Wait-ArchGuard([string]$url, $process) {
     throw "Cannot start $url. See the log files under state."
 }
 
+if (!$NoAI -and (Test-Path -LiteralPath llama\llama-server.exe) -and !(Test-Path -LiteralPath llama\model.gguf)) {
+    . "$PSScriptRoot\Download.ps1"
+    Write-Host 'Downloading Qwen3 (2.5 GB). For static analysis only use Start.cmd -NoAI.'
+    Get-ArchGuardModel 'llama/model.gguf'
+}
 New-Item -ItemType Directory -Force -Path state | Out-Null
 $env:PGPASSWORD = Get-AppSecret 'database'
 $env:PGUSER = 'archguard'

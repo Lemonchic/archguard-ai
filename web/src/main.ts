@@ -219,6 +219,7 @@ class App {
   openService(m:Metric){this.service.set(m);this.show('service');}
   reset(){this.query.set('');this.severity.set('');this.filterRule.set('');this.filterService.set('');}
   show(modal:Modal){
+    if(modal==='account') this.role='Developer';
     this.error.set('');this.name='';this.password='';this.menu.set(false);
     if(modal==='scan' && this.demo()) modal='demo';
     if(modal==='scan' && this.active()) modal='progress';

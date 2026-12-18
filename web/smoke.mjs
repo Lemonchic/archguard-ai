@@ -81,7 +81,14 @@ try {
 } finally { await hub.stop(); }
 
 const dev = {name:'dev-'+id, password:crypto.randomUUID()};
-await request('/api/accounts',{...dev,role:'Developer'});
+const lead = {name:'architect-'+id, password:crypto.randomUUID()};
+await request('/api/accounts',{...lead,role:'Architect'});
+assert.equal((await request('/api/accounts',dev)).role,'Developer');
+token = (await request('/api/login',lead)).token;
+await request('/api/projects',{name:'Lead '+id},'POST',201);
+await request(path+'/policy',project.policy,'PUT');
+await request('/api/accounts',undefined,'GET',403);
+await request('/api/accounts',{...lead,role:'Admin'},'POST',403);
 token = (await request('/api/login',dev)).token;
 await request('/api/accounts',undefined,'GET',403);
 await request(path+'/policy',project.policy,'PUT',403);

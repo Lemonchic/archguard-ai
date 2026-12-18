@@ -11,7 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace ArchGuard.Api;
 
 public record Credentials(string Name, string Password);
-public record CreateAccount(string Name, string Password, string Role);
+public record CreateAccount(string Name, string Password, string Role = "Developer");
 
 public static class Accounts
 {

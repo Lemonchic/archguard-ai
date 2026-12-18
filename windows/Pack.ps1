@@ -39,6 +39,7 @@ if ($WithAI) {
     if ($LASTEXITCODE) { throw 'Cannot unpack llama.cpp.' }
     Get-ArchGuardAsset "$Destination/llama/LICENSE" 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b13435/LICENSE' '94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d'
     Get-ArchGuardAsset "$Destination/llama/LICENSE-Qwen" 'https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/raw/main/LICENSE' '832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e'
+    Copy-Item windows/Download.ps1 $Destination
     Copy-Item $model "$Destination/llama/model.gguf"
 }
 Copy-Item windows/ArchGuard.ps1, windows/Start.cmd, windows/Stop.cmd $Destination

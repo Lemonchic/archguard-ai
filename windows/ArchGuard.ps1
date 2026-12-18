@@ -4,11 +4,18 @@ Set-Location -LiteralPath $PSScriptRoot
 $baseUrl = 'http://127.0.0.1:5088'
 $modelUrl = 'http://127.0.0.1:18088'
 $pgPort = 55488
+# PostgreSQL for Windows resolves its executable and data path using the system code page.
+$nativeRoot = $PSScriptRoot
+if ($nativeRoot -match '[^\x00-\x7F]') {
+    $nativeRoot = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($PSScriptRoot).ShortPath
+}
+$pgBin = "$nativeRoot\pgsql\bin"
+$data = "$nativeRoot\state\data"
 
 function Find-LocalProcess([string]$relativePath) {
     $expected = Join-Path $PSScriptRoot $relativePath
     Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($expected)) -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -eq $expected }
+        Where-Object { $_.Path -eq $expected -or $_.Path -eq "$nativeRoot\$relativePath" }
 }
 
 function Stop-ArchGuard {
@@ -16,7 +23,7 @@ function Stop-ArchGuard {
         Find-LocalProcess $path | Stop-Process
     }
     if ((Test-Path -LiteralPath state\data\postmaster.pid) -and (Find-LocalProcess 'pgsql\bin\postgres.exe')) {
-        & .\pgsql\bin\pg_ctl.exe -D state\data -w -m fast stop
+        & "$pgBin\pg_ctl.exe" -D $data -w -m fast stop
         if ($LASTEXITCODE) { throw 'PostgreSQL shutdown failed.' }
     }
 }
@@ -60,18 +67,18 @@ $env:PGUSER = 'archguard'
 $env:PGHOST = '127.0.0.1'
 $env:PGPORT = "$pgPort"
 if (!(Test-Path -LiteralPath state\data\PG_VERSION)) {
-    & .\pgsql\bin\initdb.exe -D state\data -U archguard -A scram-sha-256 --pwfile=state\database.txt --encoding=UTF8 --locale=C --no-instructions
-    if ($LASTEXITCODE) { throw 'Could not create the local database.' }
+    & "$pgBin\initdb.exe" -D $data -U archguard -A scram-sha-256 "--pwfile=$nativeRoot\state\database.txt" --encoding=UTF8 --locale=C --no-instructions
+    if ($LASTEXITCODE) { throw 'Could not create the local database. If short names are disabled, try a path using Latin letters.' }
 }
 
 Confirm-FreePort 5088
 try {
     if (!(Find-LocalProcess 'pgsql\bin\postgres.exe')) {
         Confirm-FreePort $pgPort
-        $db = Start-Process -FilePath .\pgsql\bin\postgres.exe -ArgumentList "-D state/data -h 127.0.0.1 -p $pgPort" -WindowStyle Hidden -PassThru -RedirectStandardError state\postgres.log
+        $db = Start-Process -FilePath "$pgBin\postgres.exe" -ArgumentList ('-D "{0}" -h 127.0.0.1 -p {1}' -f $data,$pgPort) -WindowStyle Hidden -PassThru -RedirectStandardError state\postgres.log
         for ($i=0; $i -lt 60; $i++) {
             if ($db.HasExited) { throw 'PostgreSQL stopped. See state\postgres.log.' }
-            & .\pgsql\bin\pg_isready.exe -q -d postgres
+            & "$pgBin\pg_isready.exe" -q -d postgres
             if (!$LASTEXITCODE) { break }
             Start-Sleep -Milliseconds 300
         }
@@ -86,7 +93,7 @@ try {
         $env:AI_PROVIDER = 'Local'
         $env:AI_MODEL = 'Qwen3-4B-Instruct-2507-Q4_K_M'
         $env:AI_ENDPOINT = "$modelUrl/v1/chat/completions"
-        $devices = & .\llama\llama-server.exe --list-devices 2>$null
+        $devices = & "$nativeRoot\llama\llama-server.exe" --list-devices 2>$null
         $gpu = $devices | ForEach-Object {
             if ($_ -match '(Vulkan\d+):.+\((\d+) MiB, (\d+) MiB free') {
                 [PSCustomObject]@{Name=$Matches[1]; Free=[int]$Matches[3]}
@@ -95,7 +102,7 @@ try {
         $device = '--device none --gpu-layers 0'
         if ($gpu.Free -ge 4500) { $device = "--device $($gpu.Name) --gpu-layers 99" }
         $arguments = "-m llama/model.gguf --alias $env:AI_MODEL --port 18088 --host 127.0.0.1 --parallel 1 --ctx-size 12288 --threads 4 --api-key-file state/model.txt --no-webui --seed 42 $device"
-        $model = Start-Process -FilePath .\llama\llama-server.exe -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError state\model.log
+        $model = Start-Process -FilePath "$nativeRoot\llama\llama-server.exe" -WorkingDirectory $nativeRoot -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardError state\model.log
         Wait-ArchGuard $modelUrl $model
     }
     $env:ConnectionStrings__ArchGuard = "Host=127.0.0.1;Port=$pgPort;Database=postgres;Username=archguard;Password=$env:PGPASSWORD"

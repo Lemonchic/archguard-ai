@@ -10,6 +10,19 @@ namespace ArchGuard.Tests;
 public class AnalyzerTests
 {
     [Fact]
+    public async Task MissingOrPartialEvidenceDoesNotYieldAPerfectScore()
+    {
+        var empty = await Scan(new Source("App.sln", "custom format"));
+        Assert.True(empty.Model.Partial);
+        Assert.Null(empty.Scores.Health);
+        var incomplete = await Scan(new Source("App.cs", "public record ItemDto(string Name); class X {"));
+        Assert.True(incomplete.Model.Partial);
+        Assert.Null(incomplete.Scores.Health);
+        var complete = await Scan(new Source("App.cs", "public record ItemDto(string Name);"));
+        Assert.Equal(100, complete.Scores.Health);
+    }
+
+    [Fact]
     public async Task InternalLibrariesDoNotProduceServiceCyclesOrDatabaseFindings()
     {
         var r = await Scan(
@@ -29,11 +42,33 @@ public class AnalyzerTests
     public async Task GroupedRoutesKeepThePrefixAndMetadata()
     {
         var r = await Scan(new Source("Store/App.cs", """
-            var group = app.MapGroup("/api");
+            var group = app.MapGroup("/api").RequireAuthorization();
             group.MapGet("/v1", Handler).WithSummary("Inventory");
             """));
         Assert.Equal("GET /api/v1", Assert.Single(r.Model.Facts).Name);
         Assert.Empty(r.Findings);
+    }
+
+    [Fact]
+    public async Task EachSubscriberGetsAnEdgeButNoSynchronousViolation()
+    {
+        var r = await Scan(new("Shop/Send.cs", "bus.Publish(new OrderPlaced());"),
+            new("Stock/Handle.cs", "class Handler : IConsumer<OrderPlaced> {}"),
+            new("Mail/Handle.cs", "class Handler : IConsumer<OrderPlaced> {}"));
+        Assert.Equal(2, r.Model.Facts.Count(f => f.Kind == Kind.Event));
+        Assert.Empty(r.Findings);
+    }
+
+    [Fact]
+    public async Task TypeSignaturesDoNotIncludeCommentsOrPrivateRecords()
+    {
+        var r = await Scan(new Source("App.cs", """
+            record DataDto(List</* hidden */ object> Items);
+            class Holder { private record SecretDto(object Token); }
+            """));
+        Assert.Single(r.Findings);
+        Assert.DoesNotContain("hidden", System.Text.Json.JsonSerializer.Serialize(r));
+        Assert.Equal("List<object>", Assert.Single(r.Model.Facts).Value);
     }
 
     [Fact]
@@ -49,6 +84,48 @@ public class AnalyzerTests
             new("Shop/App.cs", ""), new("Billing/B.cs", """client.GetAsync("http://shop");""")]));
         Assert.Equal(Rule.Sync, Assert.Single(r.Findings).Rule);
         Assert.Empty(r.Components);
+    }
+
+    [Fact]
+    public async Task NamedClientsDoNotTransferBetweenMethodsAndSendAsyncKeepsItsEvent()
+    {
+        var r = await Scan(new("Cart/App.cs", """
+            class Shopping {
+                void Products() {
+                    var api = factory.CreateClient("Catalog");
+                    api.GetAsync("menu");
+                }
+                void Other(HttpClient api) {
+                    api.GetAsync("health");
+                    bus.SendAsync(new ShippedEvent());
+                }
+            }
+            """), new("Catalog/App.cs", "class Handler : IConsumer<ShippedEvent> {}"));
+        Assert.Equal(4, Assert.Single(r.Findings).Evidence.At.Line);
+        Assert.Single(r.Model.Facts, f => f.Kind == Kind.Event && f.Target == "Catalog");
+    }
+
+    [Fact]
+    public async Task RootSelectionKeepsEdgesButDoesNotScanUnselectedTargets()
+    {
+        var r = await new Audit().RunAsync([
+            new("Cart/Cart.Api.csproj", "<Project/>"),
+            new("Cart/Start.cs", """client.GetAsync("http://catalog:5050/menu");"""),
+            new("Catalog/Catalog.Api.csproj", "<Project/>"),
+            new("Catalog/Types.cs", "record ProductDto(object Data);")
+        ], Policy.Default, roots: ["Cart/Cart.Api.csproj"]);
+        Assert.Equal(Rule.Sync, Assert.Single(r.Findings).Rule);
+        Assert.Equal(0, r.Metrics.Single(m => m.Name == "Catalog").Files);
+    }
+
+    [Fact]
+    public async Task ServiceNamesDifferingOnlyInCaseUseOneGraphNode()
+    {
+        var r = await Scan(new("Store/Types.cs", "record ItemDto(string Label);"),
+            new("store/Worker.cs", """api.GetAsync("http://catalog");"""),
+            new("Catalog/Worker.cs", """api.GetAsync("http://store");"""));
+        Assert.Equal(2, r.Metrics.Length);
+        Assert.Single(r.Components);
     }
 
     [Fact]
@@ -173,6 +250,20 @@ public class AnalyzerTests
         var issue = Assert.Single(r.Findings);
         Assert.Equal("Billing", issue.Evidence.Target);
         Assert.Equal(Severity.Critical, issue.Severity);
+    }
+
+    [Fact]
+    public async Task IdenticalOpenApiOperationsKeepTheirOwnLines()
+    {
+        var r = await Scan(new Source("swagger.json", """
+            {"metadata": {}, "paths": {
+                "/a": {"get" : {}},
+                "/b": {"get" : {}},
+                "/c": {"post" :
+                    {"responses":{}}}
+            }}
+            """));
+        Assert.Equal(new[] { 2, 3, 4 }, r.Findings.Select(f => f.Evidence.At.Line));
     }
 
     [Fact]

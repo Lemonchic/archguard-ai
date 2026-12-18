@@ -12,7 +12,9 @@ public sealed partial class Extractor
     readonly HashSet<string> contexts = new(StringComparer.Ordinal);
     readonly HashSet<string> entities = new(StringComparer.Ordinal);
     readonly HashSet<string> domainTypes = new(StringComparer.Ordinal);
-    readonly Dictionary<string, string?> subscribers = new(StringComparer.Ordinal);
+    readonly Dictionary<string, HashSet<string>> subscribers = new(StringComparer.Ordinal);
+
+    static string Signature(TypeSyntax type) => string.Concat(type.DescendantTokens().Select(t => t.Text));
 
     static bool IsContext(TypeDeclarationSyntax t) =>
         t.Identifier.Text.EndsWith("DbContext", StringComparison.Ordinal) ||
@@ -78,7 +80,8 @@ public sealed partial class Extractor
                 if (g.Identifier.Text is not ("IConsumer" or "IEventHandler" or "IIntegrationEventHandler") ||
                     g.TypeArgumentList.Arguments.FirstOrDefault() is not { } arg) continue;
                 var key = Simple(arg);
-                if (!subscribers.TryAdd(key, service) && subscribers[key] != service) subscribers[key] = null;
+                if (!subscribers.TryGetValue(key, out var targets)) subscribers[key] = targets = [];
+                targets.Add(service);
             }
         }
     }
@@ -102,13 +105,13 @@ public sealed partial class Extractor
             {
                 var name = n.Identifier.ValueText;
                 var store = name.EndsWith("DbContext", StringComparison.Ordinal) || contexts.Contains(name);
-                var entity = entities.Contains(name) || domainTypes.Contains(name) || type.ToString().Contains(".Domain.", StringComparison.Ordinal);
+                var entity = entities.Contains(name) || domainTypes.Contains(name) || Signature(type).Contains(".Domain.", StringComparison.Ordinal);
                 if (!store && !entity) continue;
                 if (n.Parent is QualifiedNameSyntax q && q.Left == n) continue;
                 var owner = Resolve(name);
                 if (store || entities.Contains(name))
-                    Emit(n, store ? Kind.DbContext : Kind.Entity, name, owner, snippet: type.ToString());
-                if (controller) Emit(n, Kind.Controller, name, owner, store ? "DbContext" : "Domain", snippet: type.ToString());
+                    Emit(n, store ? Kind.DbContext : Kind.Entity, name, owner, snippet: Signature(type));
+                if (controller) Emit(n, Kind.Controller, name, owner, store ? "DbContext" : "Domain", snippet: Signature(type));
             }
         }
 
@@ -116,7 +119,7 @@ public sealed partial class Extractor
         {
             var name = t.Identifier.ValueText;
             var controller = Controller(t);
-            var dto = Dto(t);
+            var dto = Dto(t) && !t.Modifiers.Any(SyntaxKind.PrivateKeyword);
             var route = FirstArg(t.AttributeLists.SelectMany(l => l.Attributes).FirstOrDefault(a => Tag(a) == "Route")) ?? "";
             if (t.ParameterList != null)
                 foreach (var p in t.ParameterList.Parameters)
@@ -124,7 +127,7 @@ public sealed partial class Extractor
                     if (p.Type == null) continue;
                     Dependency(p.Type, controller);
                     if (dto && t is RecordDeclarationSyntax)
-                        Emit(p, Kind.Dto, $"{name}.{p.Identifier.Text}", value: p.Type.ToString(), snippet: $"{p.Type} {p.Identifier.Text}");
+                        Emit(p, Kind.Dto, $"{name}.{p.Identifier.Text}", value: Signature(p.Type), snippet: $"{Signature(p.Type)} {p.Identifier.Text}");
                 }
             foreach (var m in t.Members)
             {
@@ -136,17 +139,17 @@ public sealed partial class Extractor
                     case PropertyDeclarationSyntax prop:
                         Dependency(prop.Type, controller);
                         if (dto && (prop.Modifiers.Any(SyntaxKind.PublicKeyword) || t is InterfaceDeclarationSyntax))
-                            Emit(prop, Kind.Dto, $"{name}.{prop.Identifier.Text}", value: prop.Type.ToString(),
-                                snippet: $"public {prop.Type} {prop.Identifier.Text}");
+                            Emit(prop, Kind.Dto, $"{name}.{prop.Identifier.Text}", value: Signature(prop.Type),
+                                snippet: $"public {Signature(prop.Type)} {prop.Identifier.Text}");
                         break;
                     case BaseMethodDeclarationSyntax method:
                         foreach (var p in method.ParameterList.Parameters)
                             if (p.Type != null) Dependency(p.Type, controller);
                         if (method is not MethodDeclarationSyntax action) break;
                         Dependency(action.ReturnType, controller);
-                        if (t is InterfaceDeclarationSyntax)
+                        if (t is InterfaceDeclarationSyntax && !t.Modifiers.Any(SyntaxKind.PrivateKeyword) && !action.Modifiers.Any(SyntaxKind.PrivateKeyword))
                             Emit(action, Kind.Interface, $"{name}.{action.Identifier.Text}",
-                                value: $"({string.Join(", ", action.ParameterList.Parameters.Select(p => p.Type))}) → {action.ReturnType}");
+                                value: $"({string.Join(", ", action.ParameterList.Parameters.Select(p => p.Type == null ? "" : Signature(p.Type)))}) → {Signature(action.ReturnType)}");
                         if (!controller) break;
                         var attrs = action.AttributeLists.SelectMany(l => l.Attributes).ToArray();
                         foreach (var verb in attrs.Where(a => Tag(a) is "HttpGet" or "HttpPost" or "HttpPatch" or "HttpDelete" or "HttpPut" or "HttpHead"))
@@ -156,16 +159,16 @@ public sealed partial class Extractor
                             var path = full.Replace("[controller]", name.Replace("Controller", ""), StringComparison.OrdinalIgnoreCase)
                                 .Replace("[action]", action.Identifier.ValueText, StringComparison.OrdinalIgnoreCase);
                             var id = $"{Tag(verb)[4..].ToUpperInvariant()} /{path.Trim('/')}";
-                            Emit(verb, Kind.Endpoint, id, value: action.ReturnType.ToString(),
+                            Emit(verb, Kind.Endpoint, id, value: Signature(action.ReturnType),
                                 documented: attrs.Any(a => Tag(a) is "ProducesResponseType" or "SwaggerOperation" or "EndpointSummary"),
-                                snippet: $"[{Tag(verb)}] {action.ReturnType} {action.Identifier.Text}(…)");
+                                snippet: $"[{Tag(verb)}] {Signature(action.ReturnType)} {action.Identifier.Text}(…)");
                         }
                         break;
                 }
             }
         }
 
-        var clients = new Dictionary<string, string>(StringComparer.Ordinal);
+        var clients = new Dictionary<(SyntaxNode, string), string>();
         var groups = new Dictionary<(SyntaxNode, string), string>();
         var locals = new Dictionary<(SyntaxNode, string), (int Offset, string Value)>();
         static SyntaxNode Scope(SyntaxNode n) => n.Ancestors().First(a => a is BlockSyntax or CompilationUnitSyntax);
@@ -173,10 +176,17 @@ public sealed partial class Extractor
         {
             if (v.Parent?.Parent is LocalDeclarationStatementSyntax && Literal(v.Initializer?.Value) is { } value)
                 locals[(Scope(v), v.Identifier.ValueText)] = (v.SpanStart, value);
-            if (v.Initializer?.Value is InvocationExpressionSyntax group &&
-                group.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "MapGroup" } &&
-                Literal(group.ArgumentList.Arguments.FirstOrDefault()?.Expression) is { } prefix)
-                groups[(Scope(v), v.Identifier.ValueText)] = prefix.TrimEnd('/');
+            var chain = v.Initializer?.Value as InvocationExpressionSyntax;
+            while (chain?.Expression is MemberAccessExpressionSyntax link)
+            {
+                if (link.Name.Identifier.Text == "MapGroup" && Literal(chain.ArgumentList.Arguments.FirstOrDefault()?.Expression) is { } path)
+                {
+                    var parent = groups.GetValueOrDefault((Scope(v), link.Expression.GetLastToken().ValueText)) ?? "";
+                    groups[(Scope(v), v.Identifier.ValueText)] = (parent + "/" + path.Trim('/')).TrimEnd('/');
+                    break;
+                }
+                chain = link.Expression as InvocationExpressionSyntax;
+            }
             if (v.Initializer?.Value is ObjectCreationExpressionSyntax obj)
             {
                 Dependency(obj.Type, v.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() is { } t && Controller(t));
@@ -185,19 +195,22 @@ public sealed partial class Extractor
                     var addr = obj.Initializer?.Expressions.OfType<AssignmentExpressionSyntax>()
                         .FirstOrDefault(a => a.Left.ToString() == "BaseAddress")?.Right
                         .DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault();
-                    if (Host(Literal(addr)) is { } host) clients[v.Identifier.ValueText] = host;
+                    if (Host(Literal(addr)) is { } host) clients[(Scope(v), v.Identifier.ValueText)] = host;
                 }
             }
             if (v.Initializer?.Value is InvocationExpressionSyntax factory &&
                 factory.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "CreateClient" } &&
                 Literal(factory.ArgumentList.Arguments.FirstOrDefault()?.Expression) is { } key && Resolve(key) is { } target)
-                clients[v.Identifier.ValueText] = target;
+                clients[(Scope(v), v.Identifier.ValueText)] = target;
         }
 
         foreach (var write in root.DescendantNodes().OfType<AssignmentExpressionSyntax>())
             if (write.Left is IdentifierNameSyntax id)
                 foreach (var scope in write.Ancestors().Where(a => a is BlockSyntax or CompilationUnitSyntax))
+                {
                     locals.Remove((scope, id.Identifier.ValueText));
+                    clients.Remove((scope, id.Identifier.ValueText));
+                }
 
         foreach (var call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
@@ -224,7 +237,7 @@ public sealed partial class Extractor
                     address = created.ArgumentList?.Arguments.Select(a => Literal(a.Expression)).FirstOrDefault(s => s != null);
                 var host = Host(address);
                 if (host == null && address != null && (address.StartsWith('/') || !Uri.TryCreate(address, UriKind.Absolute, out _)))
-                    clients.TryGetValue(access.Expression.GetLastToken().ValueText, out host);
+                    clients.TryGetValue((Scope(call), access.Expression.GetLastToken().ValueText), out host);
                 if (host != null)
                     Emit(call, Kind.Http, op, host, snippet: $"{access.Expression.GetLastToken().ValueText}.{op}(…) → {host}");
             }
@@ -243,12 +256,13 @@ public sealed partial class Extractor
                     if (owner != null) Emit(call, Kind.Sql, table, owner, snippet: $"{op}(\"… {m.Value} …\")");
                 }
             }
-            else if (op is "Publish" or "PublishAsync" or "Send" or "SendAsync")
+            if (op is "Publish" or "PublishAsync" or "Send" or "SendAsync")
             {
                 var topic = arg is ObjectCreationExpressionSyntax evt ? Simple(evt.Type) :
                     access.Name is GenericNameSyntax g && g.TypeArgumentList.Arguments.FirstOrDefault() is { } a ? Simple(a) : null;
-                if (topic != null && subscribers.GetValueOrDefault(topic) is { } listener)
-                    Emit(call, Kind.Event, topic, listener, snippet: $"{op}(new {topic}(…))");
+                if (topic != null && subscribers.TryGetValue(topic, out var listeners))
+                    foreach (var listener in listeners)
+                        Emit(call, Kind.Event, topic, listener, snippet: $"{op}(new {topic}(…))");
             }
         }
     }

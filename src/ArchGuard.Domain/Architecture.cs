@@ -53,7 +53,7 @@ public record Policy(Dictionary<Rule, Severity> Rules, Link[] SyncPairs)
 public record Finding(Rule Rule, Severity Severity, Fact Evidence, string Message, string Tip,
     bool Previous = false, string? AiTip = null);
 public record Metric(string Name, int Files, int Incoming, int Outgoing, double? Instability);
-public record Scores(int Health, int? Readiness, int Debt, int Checked, int Weak);
+public record Scores(int? Health, int? Readiness, int Debt, int Checked, int Weak);
 public record AiRun(string Provider, string Model, int InputTokens, int OutputTokens,
     int Rejected, int Omitted, bool Cached, string? Error = null);
 public record Report(ArchIR Model, Policy Policy, Mode Mode, Metric[] Metrics, string[][] Components, Finding[] Findings,

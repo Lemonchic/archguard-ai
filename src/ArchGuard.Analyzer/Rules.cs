@@ -21,7 +21,7 @@ public static partial class Rules
         var weak = surface.Count(Weak);
         var debt = findings.Sum(f => f.Severity switch { Severity.Critical => 10, Severity.Warning => 4, _ => 1 });
         var services = Math.Max(1, model.Services.Count(s => s.Files > 0));
-        return new((int)Math.Round(100.0 / (1 + debt / (10.0 * services))),
+        return new(model.Partial || model.Facts.Length == 0 ? null : (int)Math.Round(100.0 / (1 + debt / (10.0 * services))),
             surface.Length == 0 ? null : (int)Math.Round(100.0 * (surface.Length - weak) / surface.Length),
             debt, surface.Length, weak);
     }

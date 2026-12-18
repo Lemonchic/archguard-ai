@@ -59,7 +59,8 @@ class App {
   active=signal<Scan|null>(null);
   progress=computed(()=> {
     const n=this.active()?.progress??0;
-    return n<10?'У черзі':n<35?'Розбір коду':n<55?'Побудова графа':n<72?'Перевірка правил':n<92?'Аналіз контексту ШІ':'Збереження результатів';
+    return n<10?'У черзі':n<35?'Розбір коду':n<55?'Побудова графа':n<72?'Перевірка правил':
+      n<92&&this.active()?.mode!=='Static'?'Аналіз контексту ШІ':'Збереження результатів';
   });
   rules=rules; levels=levels; modes=modes; states=states;
   severityKeys=Object.keys(levels) as Severity[];
@@ -222,8 +223,9 @@ class App {
     if(modal==='scan' && this.demo()) modal='demo';
     if(modal==='scan' && this.active()) modal='progress';
     if(modal==='scan'){
+      this.connectProgress();
       this.mode=this.aiEnabled()?'Hybrid':'Static';this.setSource('file');this.repository='';
-      this.baseline=this.done()[0]?.id??'';
+      this.baseline=this.done().find(s=>!s.roots.length)?.id??'';
     }
     if(modal==='demo') this.demoVersion=Number(this.scan()?.id.slice(1)??7);
     this.modal.set(modal);
@@ -240,7 +242,9 @@ class App {
   }
   setSource(source:'file'|'git'){
     this.source=source;this.file=null;this.inspected=false;this.roots=[];this.chosen=[];
+    if(this.done().find(s=>s.id===this.baseline)?.roots.length) this.baseline='';
   }
+  sameRoots(s:Scan){return s.roots.length===this.chosen.length && s.roots.every(path=>this.chosen.includes(path));}
   changeFile(file?:File){
     this.setSource('file');this.file=file??null;this.error.set('');
     if(file && file.size>20*1024*1024){this.file=null;this.error.set('Виберіть файл до 20 МіБ.');}
@@ -266,8 +270,7 @@ class App {
     });
   }
   private stopWatching(){window.clearTimeout(this.poll);this.watching='';this.active.set(null);}
-  private watch(job:Scan){
-    this.stopWatching();this.watching=job.id;this.active.set(job);
+  private connectProgress(){
     if(!this.hub){
       this.hub=new HubConnectionBuilder().withUrl('/hub/progress',{
         accessTokenFactory:()=>sessionStorage.getItem('access')??'',transport:HttpTransportType.LongPolling
@@ -277,6 +280,10 @@ class App {
       });
     }
     if(this.hub.state==='Disconnected') void this.hub.start().catch(()=>{});
+  }
+  private watch(job:Scan){
+    this.stopWatching();this.watching=job.id;this.active.set(job);
+    this.connectProgress();
     const check=async()=>{
       try{
         const row=await api<Scan>('scans/'+job.id);
@@ -285,11 +292,17 @@ class App {
         if(row.state==='Completed'||row.state==='Failed'){
           await this.refreshHistory();
           if(this.watching!==job.id) return;
-          if(row.state==='Completed') await this.select(row);
+          const foreground=this.modal()==='progress';
+          if(row.state==='Completed' && (foreground || !this.report() || (!this.modal() && this.page()==='overview')))
+            await this.select(row);
+          if(this.watching!==job.id) return;
           this.stopWatching();
-          if(this.modal()==='progress') this.close();
+          if(this.modal()==='progress') {
+            if(row.state==='Completed') this.nav('overview');
+            else this.close();
+          }
           if(row.state==='Failed') this.error.set(row.error??'Сканування перервано.');
-          else {this.nav('overview');this.flash('Сканування завершено.');}
+          else this.flash('Сканування завершено. Результати збережено в історії.');
           return;
         }
       }catch{if(this.watching===job.id)this.error.set('Відновлюємо зв’язок із сервером…');}

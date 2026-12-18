@@ -144,11 +144,12 @@
             <section class="kpis" aria-label="Показники архітектури">
               <article class="panel kpi">
                 <div class="kpi-top"><span>Здоров’я архітектури</span><ag-icon name="health"/></div>
-                <div class="kpi-value"><strong>{{r.scores.health}}</strong><span>/ 100</span>
-                  <span class="ring" [style.--value]="r.scores.health"><ag-icon name="shield"/></span>
+                <div class="kpi-value"><strong>{{r.scores.health??'—'}}</strong><span>/ 100</span>
+                  <span class="ring" [style.--value]="r.scores.health??0"><ag-icon name="shield"/></span>
                 </div>
                 <div class="caption">
-                  @if(previous() && !temporary()){
+                  @if(r.scores.health===null){Недостатньо даних для оцінки}
+                  @else if(previous() && previous().health!==null && !temporary()){
                     @let diff=r.scores.health-previous().health!;
                     <b [class.good]="diff>0" [class.danger]="diff<0">{{formatDiff(diff)}} б.</b> до попередньої версії
                   } @else {З урахуванням важливості}
@@ -379,14 +380,14 @@
             <label>Корені .csproj<select multiple name="roots" [(ngModel)]="chosen" (ngModelChange)="baseline=''">@for(root of roots;track root){<option [value]="root">{{root}}</option>}</select>
               <small>Без вибору перевіряються всі проєкти. Ctrl або Cmd для кількох рядків.</small>
             </label>
-            @if(chosen.length){<button type="button" class="text-btn" (click)="chosen=[]">Вибрати всі</button>}
+            @if(chosen.length){<button type="button" class="text-btn" (click)="chosen=[];baseline=''">Вибрати всі</button>}
           } @else {<small>Окремих проєктів .csproj не знайдено.</small>}
         }
         <label>Режим аналізу<select name="mode" [(ngModel)]="mode">@for(k of modeKeys;track k){<option [value]="k" [disabled]="k!=='Static'&&!aiEnabled()">{{modes[k]}}</option>}</select></label>
         @if(mode!=='Static'){<p class="notice-inline">{{user()?.provider}} · {{user()?.model}}. До моделі надсилаються назви сервісів, сигнатури та скорочені факти без тіл методів.</p>}
         @else if(!aiEnabled()){<small>Модель ШІ на сервері не підключена.</small>}
         @if(done().length){
-          <label>Базова версія для перевірки контрактів<select name="baseline" [(ngModel)]="baseline"><option value="">Без порівняння</option>@for(s of done();track s.id){<option [value]="s.id">{{label(s)}}</option>}</select></label>
+          <label>Базова версія для перевірки контрактів<select name="baseline" [(ngModel)]="baseline"><option value="">Без порівняння</option>@for(s of done();track s.id){<option [value]="s.id" [disabled]="!sameRoots(s)">{{label(s)}}{{sameRoots(s)?'':' · інші корені'}}</option>}</select></label>
         }
         <button class="btn primary block" type="submit" [disabled]="!ready||busy()"><ag-icon name="play"/>Запустити сканування</button>
       </form>
@@ -451,7 +452,7 @@
   <section class="print-only">
     <h1>ArchGuard AI · {{project()?.name}}</h1>
     <p>{{scan()?.fileName}} · {{modes[r.mode]}} аналіз · {{date(scan()!)}}</p>
-    <p>Здоров’я {{r.scores.health}} / 100 · Готовність до ШІ {{r.scores.readiness??'—'}} / 100 · Борг {{r.scores.debt}} · Порушення {{r.findings.length}}</p>
+    <p>Здоров’я {{r.scores.health??'—'}} / 100 · Готовність до ШІ {{r.scores.readiness??'—'}} / 100 · Борг {{r.scores.debt}} · Порушення {{r.findings.length}}</p>
     @if(scan()?.sha256){<p>SHA-256 {{scan()?.sha256}}</p>}
     @for(w of r.model.warnings;track w){<p>{{w}}</p>}
     @if(r.ai;as ai){<p>ШІ · {{ai.model}} · Відхилено {{ai.rejected}} · Пропущено {{ai.omitted}} {{ai.error}}</p>}

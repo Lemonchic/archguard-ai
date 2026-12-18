@@ -10,12 +10,22 @@ namespace ArchGuard.Analyzer;
 
 public sealed partial class Extractor
 {
-    readonly Dictionary<string, int> services = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, Service> services = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, string> projectOwners = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, string?> owners = new(StringComparer.OrdinalIgnoreCase);
     readonly List<Fact> facts = [];
     readonly List<string> warnings = [];
     bool partial;
+
+    string AddService(string name, bool source = false)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 100 || name.Any(char.IsControl))
+            throw new InvalidDataException("Некоректний ідентифікатор сервісу.");
+        if (!services.TryGetValue(name, out var item)) item = new(name, 0);
+        services[name] = source ? item with { Files = item.Files + 1 } : item;
+        if (services.Count > 512) throw new InvalidDataException("Виявлено понад 512 сервісів. Звузьте область аналізу.");
+        return item.Name;
+    }
 
     static string ProjectName(string path) => Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));
 
@@ -82,7 +92,7 @@ public sealed partial class Extractor
                 var project = ProjectName(path);
                 var target = projectOwners.GetValueOrDefault(project) ?? ServiceName(project);
                 if (string.IsNullOrWhiteSpace(target) || target.Length > 100 || target.Any(char.IsControl)) continue;
-                services.TryAdd(target, 0);
+                target = AddService(target);
                 Add(new(owner, Kind.Project, project,
                     new(file.Path, ((IXmlLineInfo)e).LineNumber, $"ProjectReference → {project}"), target));
             }
@@ -119,7 +129,7 @@ public sealed partial class Extractor
             throw new InvalidDataException("Вибраний файл .csproj відсутній в архіві.");
         partial = files.Any(f => f.Added != null);
         if (partial && baseline != null)
-            foreach (var s in baseline.Services) services.TryAdd(s.Name, 0);
+            foreach (var s in baseline.Services) AddService(s.Name);
         if (partial) warnings.Add("Аналіз дифу охоплює додані рядки. Граф і оцінки неповні, видалення контрактів не перевіряються.");
         foreach (var f in files.Where(f => Path.GetExtension(f.Path).ToLowerInvariant() is ".sln" or ".slnx"))
         {
@@ -132,17 +142,18 @@ public sealed partial class Extractor
             {
                 var name = projectOwners.GetValueOrDefault(ProjectName(path)) ?? ServiceName(ProjectName(path));
                 if (projects.Length == 0 && name.Length is > 0 and <= 100 && !name.Any(char.IsControl))
-                    services.TryAdd(name, 0);
+                    AddService(name);
                 else if (!projects.Any(p => p.Name == name))
+                {
+                    partial = true;
                     warnings.Add($"{f.Path} — бракує проєкту {name}.");
+                }
             }
         }
 
         foreach (var p in projects.Where(p => roots.Length == 0 || roots.Contains(p.File.Path)))
         {
-            if (string.IsNullOrWhiteSpace(p.Name) || p.Name.Length > 100) throw new InvalidDataException("Некоректна назва проєкту.");
-            services.TryAdd(p.Name, 0);
-            References(p.File, p.Name);
+            References(p.File, AddService(p.Name));
         }
         var units = new List<(Source File, string Service, CompilationUnitSyntax Root)>();
         foreach (var f in files.OrderBy(f => f.Path, StringComparer.Ordinal))
@@ -153,10 +164,7 @@ public sealed partial class Extractor
             var project = projects.FirstOrDefault(p => f.Path.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase));
             if (roots.Length != 0 && (project.File == null || !roots.Contains(project.File.Path))) continue;
             var name = project.Name ?? GuessName(f.Path);
-            if (f.Added != null && baseline != null)
-                name = baseline.Services.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))?.Name ?? name;
-            if (string.IsNullOrWhiteSpace(name) || name.Length > 100) throw new InvalidDataException("Некоректний ідентифікатор сервісу.");
-            services[name] = services.GetValueOrDefault(name) + 1;
+            name = AddService(name, source: true);
             if (extension == ".json") { OpenApi(f, name); continue; }
             var tree = CSharpSyntaxTree.ParseText(f.Text, path: f.Path, cancellationToken: ct);
             if (tree.GetDiagnostics(ct).FirstOrDefault(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error) is { } err)
@@ -168,8 +176,8 @@ public sealed partial class Extractor
             units.Add((f, name, root));
             RegisterTypes(root, name);
         }
-        if (services.Count > 512) throw new InvalidDataException("Виявлено понад 512 сервісів. Звузьте область аналізу.");
-        foreach (var service in services.Keys)
+        // При виборі коренів зовнішній сервіс може залишатися адресатом без аналізу його файлів.
+        foreach (var service in services.Keys.Concat(projectOwners.Values).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             Register(service, service);
             Register(Stem(service), service);
@@ -180,13 +188,14 @@ public sealed partial class Extractor
             ct.ThrowIfCancellationRequested();
             ExtractCode(file, service, root);
         }
-        if (services.Values.Sum() == 0)
+        foreach (var f in facts.Where(f => f.IsEdge && !services.ContainsKey(f.Target!))) AddService(f.Target!);
+        if (services.Values.All(s => s.Files == 0))
         {
             partial = true;
             warnings.Add("Відсутній вихідний код. Для повної перевірки завантажте ZIP із файлами .cs та .csproj.");
         }
         if (projects.Length == 0 && units.Count > 0) warnings.Add("Межі сервісів визначено за каталогами, оскільки немає .csproj.");
-        return new(services.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => new Service(x.Key, x.Value)).ToArray(),
+        return new(services.Values.OrderBy(s => s.Name, StringComparer.Ordinal).ToArray(),
             facts.Distinct().OrderBy(f => f.At.File, StringComparer.Ordinal).ThenBy(f => f.At.Line).ToArray(),
             warnings.Distinct().Take(50).ToArray(), partial);
     }
@@ -204,7 +213,8 @@ public sealed partial class Extractor
         {
             using var json = JsonDocument.Parse(file.Text);
             var paths = json.RootElement.GetProperty("paths");
-            var offset = 0;
+            var offset = file.Text.IndexOf(paths.GetRawText(), StringComparison.Ordinal);
+            var line = file.Text.AsSpan(0, offset).Count('\n') + 1;
             foreach (var path in paths.EnumerateObject())
             foreach (var op in path.Value.EnumerateObject().Where(o => o.Name is "get" or "put" or "delete" or "post" or "patch" or "head" or "options"))
             {
@@ -212,9 +222,13 @@ public sealed partial class Extractor
                 var documented = op.Value.TryGetProperty("responses", out var res) && res.ValueKind == JsonValueKind.Object &&
                     res.EnumerateObject().Any() && new[] { "summary", "description" }.Any(k =>
                         op.Value.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()));
-                offset = file.Text.IndexOf(op.Value.GetRawText(), offset, StringComparison.Ordinal);
-                var line = file.Text.AsSpan(0, offset).Count('\n') + 1;
+                var property = op.ToString();
+                var start = file.Text.IndexOf(property, offset, StringComparison.Ordinal);
+                if (start < 0) throw new JsonException();
+                line += file.Text.AsSpan(offset, start - offset).Count('\n');
                 Add(new(service, Kind.Endpoint, name, new(file.Path, line, name), Documented: documented));
+                offset = start + property.Length;
+                line += property.AsSpan().Count('\n');
             }
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)

@@ -28,7 +28,7 @@ export interface Finding {
 export interface Report {
   model: { facts: Fact[]; warnings: string[]; partial: boolean };
   metrics: Metric[]; policy: Policy; components: string[][]; mode: Mode; findings: Finding[];
-  scores: { health:number; readiness:number|null; debt:number; checked:number; weak:number };
+  scores: { health:number|null; readiness:number|null; debt:number; checked:number; weak:number };
   ai: {provider:string; model:string; inputTokens:number; outputTokens:number; rejected:number; omitted:number; cached:boolean; error:string|null} | null;
 }
 export interface Scan {

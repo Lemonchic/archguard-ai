@@ -279,6 +279,13 @@ public class AnalyzerTests
         Assert.Equal(3, Assert.Single(r.Findings).Evidence.At.Line);
     }
 
+    [Fact]
+    public void BrokenZipGetsAnActionableMessage()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => Input.Read("broken.zip", "not a zip"u8.ToArray()));
+        Assert.Contains("Перевірте цілісність", error.Message);
+    }
+
     [Theory]
     [InlineData("../bad.cs", 5)]
     [InlineData("/root.cs", 5)]

@@ -19,7 +19,7 @@ public class ModelTests
     public async Task ValidatesReferencesRemovesBodiesAndNeverCachesRejectedSuggestions()
     {
         var handler = new Stub("""
-            {"findings":[
+            {"advice":{"A1":"Визначте окремий тип для деталей.","A9":"Вигадана порада."},"findings":[
               {"rule":"Boundary","ref":"F1:1#1","owner":"Payroll","tip":"Передайте розрахунок зарплати кадровій службі."},
               {"rule":"Boundary","ref":"F1:99#1","owner":"Payroll","tip":"Невідомий рядок."},
               {"rule":"Sync","ref":"F1:1#1","owner":"","tip":"Непридатний тип свідчення."},
@@ -30,10 +30,10 @@ public class ModelTests
         using var http = new HttpClient(handler);
         var cache = new Cache();
         var report = await new Audit(new ModelClient(http, Local, cache)).RunAsync(Code, Policy.Default, Mode.Hybrid);
-        Assert.Equal(4, report.Ai!.Rejected);
+        Assert.Equal(5, report.Ai!.Rejected);
         var suggestion = Assert.Single(report.Findings, f => f.Rule == Rule.Boundary);
         Assert.Equal(Code[0].Path, suggestion.Evidence.At.File);
-        Assert.Single(report.Findings, f => f.Rule == Rule.Readiness);
+        Assert.Equal("Визначте окремий тип для деталей.", Assert.Single(report.Findings, f => f.Rule == Rule.Readiness).AiTip);
         Assert.DoesNotContain("secret-123", handler.Request);
         Assert.DoesNotContain("private/name.cs", handler.Request);
         Assert.DoesNotContain("Process", handler.Request);
@@ -44,7 +44,7 @@ public class ModelTests
     [Fact]
     public async Task CacheRevalidatesAgainstTheCurrentFileAndNewModelMisses()
     {
-        var handler = new Stub("""{"findings":[{"rule":"Boundary","ref":"F1:1#1","owner":"Payroll","tip":"Перевірте склад DTO."}]}""");
+        var handler = new Stub("""{"advice":{"A1":"Уточніть поле."},"findings":[{"rule":"Boundary","ref":"F1:1#1","owner":"Payroll","tip":"Перевірте склад DTO."}]}""");
         using var http = new HttpClient(handler);
         var cache = new Cache();
         var audit = new Audit(new ModelClient(http, Local, cache));
@@ -69,6 +69,27 @@ public class ModelTests
         Assert.NotNull(hybrid.Ai!.Error);
         Assert.Single(hybrid.Findings);
         await Assert.ThrowsAsync<InvalidOperationException>(() => audit.RunAsync(Code, Policy.Default, Mode.Ai));
+    }
+
+    [Fact]
+    public async Task ForeignServiceCannotBeInferredFromAnIdentifierAlone()
+    {
+        var handler = new Stub("""{"findings":[]}""");
+        using var http = new HttpClient(handler);
+        var r = await new Audit(new ModelClient(http, Local)).RunAsync([
+            new("Shipping/Parcel.cs", "public record ParcelDto(Guid OrderId);"),
+            new("Orders/Service.cs", "class Service {}")], Policy.Default, Mode.Hybrid);
+        Assert.Empty(r.Findings);
+        Assert.Equal(0, handler.Requests);
+    }
+
+    [Fact]
+    public async Task SingleServiceHybridUsesAdviceOnlyAndDiscardsAnUntranslatedTip()
+    {
+        using var http = new HttpClient(new Stub("""{"advice":{"A1":"Use explicit types."}}"""));
+        var r = await new Audit(new ModelClient(http, Local)).RunAsync([Code[0]], Policy.Default, Mode.Hybrid);
+        Assert.Equal(1, r.Ai!.Rejected);
+        Assert.Null(Assert.Single(r.Findings).AiTip);
     }
 
     [Fact]

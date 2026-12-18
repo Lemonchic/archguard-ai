@@ -46,9 +46,18 @@ public static partial class Input
         }
     }
 
+    static ZipArchive OpenZip(byte[] bytes)
+    {
+        try { return new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read); }
+        catch (InvalidDataException ex)
+        {
+            throw new InvalidDataException("Неможливо відкрити ZIP. Перевірте цілісність архіву.", ex);
+        }
+    }
+
     static Source[] Archive(byte[] bytes)
     {
-        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        using var zip = OpenZip(bytes);
         if (zip.Entries.Count > 8192) throw new InvalidDataException("У ZIP понад 8192 записи.");
         var files = new List<Source>();
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

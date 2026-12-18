@@ -35,6 +35,9 @@ await request(path+'/policy',demo.at(-1).report.policy,'PUT');
 const form = new FormData();
 form.append('repository','https://example.com/owner/repo');
 await request('/api/inspect',form,'POST',400);
+const broken = new FormData();
+broken.append('file', new Blob(['not a ZIP']), 'bad.zip');
+await request('/api/inspect',broken,'POST',400);
 const zip = async version => {
   const data = new FormData();
   data.append('file', await (await request('/api/demo/'+version+'.zip')).blob(), 'shop.zip');

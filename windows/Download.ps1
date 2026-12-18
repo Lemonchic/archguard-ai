@@ -1,12 +1,21 @@
+function Get-ArchGuardHash([string]$path) {
+    $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $path).Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '') }
+    finally { $stream.Dispose(); $sha.Dispose() }
+}
+
 function Get-ArchGuardAsset([string]$path, [string]$url, [string]$sha256) {
     if (Test-Path -LiteralPath $path) {
-        if ((Get-FileHash -LiteralPath $path).Hash -ne $sha256) { throw "Checksum mismatch: $path" }
+        if ((Get-ArchGuardHash $path) -ne $sha256) { throw "Checksum mismatch: $path" }
         return
     }
-    Write-Host "Downloading $path"
-    curl.exe --fail --location --retry 3 --silent --show-error $url --output "$path.part"
-    if ($LASTEXITCODE -or (Get-FileHash -LiteralPath "$path.part").Hash -ne $sha256) {
-        throw "Download or checksum failed: $path"
+    if (!(Test-Path -LiteralPath "$path.part") -or (Get-ArchGuardHash "$path.part") -ne $sha256) {
+        Write-Host "Downloading $path"
+        curl.exe --fail --location --retry 3 --silent --show-error $url --output "$path.part"
+        if ($LASTEXITCODE -or (Get-ArchGuardHash "$path.part") -ne $sha256) {
+            throw "Download or checksum failed: $path"
+        }
     }
     Rename-Item -LiteralPath "$path.part" -NewName ([IO.Path]::GetFileName($path))
 }

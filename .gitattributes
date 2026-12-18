@@ -3,3 +3,4 @@
 *.zip binary
 *.pdf binary
 *.gguf binary
+*.cmd text eol=crlf

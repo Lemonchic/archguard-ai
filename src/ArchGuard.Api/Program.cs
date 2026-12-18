@@ -52,6 +52,11 @@ services.AddOpenApi(o => o.AddDocumentTransformer((document, _, _) =>
 }));
 
 var app = builder.Build();
+if (Directory.Exists(app.Environment.WebRootPath))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 app.Use(async (context, next) =>
 {
     context.Response.Headers.CacheControl = "no-store";

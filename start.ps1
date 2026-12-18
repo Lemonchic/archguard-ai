@@ -17,15 +17,9 @@ if (-not (Test-Path -LiteralPath .env)) {
 }
 $compose = @('compose','-f','compose.yaml')
 if ($WithAI) {
-    $file = 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
-    $revision = 'a06e946bb6b655725eafa393f4a9745d460374c9'
-    $hash = '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'
+    . "$PSScriptRoot/windows/Download.ps1"
     New-Item -ItemType Directory -Force -Path models | Out-Null
-    if (-not (Test-Path -LiteralPath "models/$file")) {
-        curl.exe --fail --location --retry 3 "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/$revision/$file" --output "models/$file.part"
-        if ($LASTEXITCODE -or (Get-FileHash -LiteralPath "models/$file.part").Hash -ne $hash) { throw 'Model download or checksum failed.' }
-        Rename-Item -LiteralPath "models/$file.part" -NewName $file
-    } elseif ((Get-FileHash -LiteralPath "models/$file").Hash -ne $hash) { throw 'Model checksum failed.' }
+    Get-ArchGuardModel 'models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
     $compose += @('-f','compose.ai.yaml')
 }
 docker @compose up --build --wait --wait-timeout 240

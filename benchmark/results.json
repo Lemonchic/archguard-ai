@@ -1,0 +1,1866 @@
+{
+  "datasetSha256": "0D6784C3003980508E4A0E69B167BD78DF76B976E49F572DB75774AA40A9D444",
+  "provider": "Local",
+  "model": "Qwen3-4B-Instruct-2507-Q4_K_M",
+  "runtime": "10.0.16",
+  "cases": 42,
+  "scores": [
+    {
+      "mode": "Static",
+      "micro": {
+        "tp": 26,
+        "fp": 0,
+        "tn": 264,
+        "fn": 4,
+        "precision": 1,
+        "recall": 0.8667,
+        "f1": 0.9286,
+        "fpr": 0
+      },
+      "byRule": {
+        "Layers": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 38,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Sync": {
+          "tp": 8,
+          "fp": 0,
+          "tn": 34,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Cycle": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 40,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Database": {
+          "tp": 5,
+          "fp": 0,
+          "tn": 37,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Readiness": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 38,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Contract": {
+          "tp": 3,
+          "fp": 0,
+          "tn": 39,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Boundary": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 38,
+          "fn": 4,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0
+        }
+      },
+      "meanMs": 5.994,
+      "p95Ms": 53.978,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "mode": "Ai",
+      "micro": {
+        "tp": 22,
+        "fp": 6,
+        "tn": 258,
+        "fn": 8,
+        "precision": 0.7857,
+        "recall": 0.7333,
+        "f1": 0.7586,
+        "fpr": 0.0227
+      },
+      "byRule": {
+        "Layers": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 38,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Sync": {
+          "tp": 8,
+          "fp": 0,
+          "tn": 34,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Cycle": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 40,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0
+        },
+        "Database": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 37,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "fpr": 0
+        },
+        "Readiness": {
+          "tp": 3,
+          "fp": 6,
+          "tn": 32,
+          "fn": 1,
+          "precision": 0.3333,
+          "recall": 0.75,
+          "f1": 0.4615,
+          "fpr": 0.1579
+        },
+        "Contract": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 39,
+          "fn": 3,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0
+        },
+        "Boundary": {
+          "tp": 3,
+          "fp": 0,
+          "tn": 38,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.75,
+          "f1": 0.8571,
+          "fpr": 0
+        }
+      },
+      "meanMs": 579.979,
+      "p95Ms": 1004.109,
+      "inputTokens": 13990,
+      "outputTokens": 1698,
+      "rejected": 0
+    },
+    {
+      "mode": "Hybrid",
+      "micro": {
+        "tp": 29,
+        "fp": 1,
+        "tn": 263,
+        "fn": 1,
+        "precision": 0.9667,
+        "recall": 0.9667,
+        "f1": 0.9667,
+        "fpr": 0.0038
+      },
+      "byRule": {
+        "Layers": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 38,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Sync": {
+          "tp": 8,
+          "fp": 0,
+          "tn": 34,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Cycle": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 40,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Database": {
+          "tp": 5,
+          "fp": 0,
+          "tn": 37,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Readiness": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 38,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Contract": {
+          "tp": 3,
+          "fp": 0,
+          "tn": 39,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "fpr": 0
+        },
+        "Boundary": {
+          "tp": 3,
+          "fp": 1,
+          "tn": 37,
+          "fn": 1,
+          "precision": 0.75,
+          "recall": 0.75,
+          "f1": 0.75,
+          "fpr": 0.0263
+        }
+      },
+      "meanMs": 532.585,
+      "p95Ms": 1583.012,
+      "inputTokens": 10837,
+      "outputTokens": 1559,
+      "rejected": 0
+    }
+  ],
+  "observations": [
+    {
+      "id": "controller-context",
+      "mode": "Static",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 8.29,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "controller-context",
+      "mode": "Ai",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 1004.109,
+      "inputTokens": 381,
+      "outputTokens": 46,
+      "rejected": 0
+    },
+    {
+      "id": "controller-context",
+      "mode": "Hybrid",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 733.796,
+      "inputTokens": 357,
+      "outputTokens": 51,
+      "rejected": 0
+    },
+    {
+      "id": "domain-in-action",
+      "mode": "Static",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 59.371,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "domain-in-action",
+      "mode": "Ai",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 617.206,
+      "inputTokens": 376,
+      "outputTokens": 47,
+      "rejected": 0
+    },
+    {
+      "id": "domain-in-action",
+      "mode": "Hybrid",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 566.842,
+      "inputTokens": 356,
+      "outputTokens": 41,
+      "rejected": 0
+    },
+    {
+      "id": "controller-through-usecase",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.473,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "controller-through-usecase",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.507,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "controller-through-usecase",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.661,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "repo-context",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.327,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "repo-context",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.221,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "repo-context",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.195,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "action-local-store",
+      "mode": "Static",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 15.652,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "action-local-store",
+      "mode": "Ai",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 637.224,
+      "inputTokens": 381,
+      "outputTokens": 46,
+      "rejected": 0
+    },
+    {
+      "id": "action-local-store",
+      "mode": "Hybrid",
+      "expected": [
+        "Layers"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 688.265,
+      "inputTokens": 357,
+      "outputTokens": 49,
+      "rejected": 0
+    },
+    {
+      "id": "http-absolute",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 12.592,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "http-absolute",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 623.056,
+      "inputTokens": 379,
+      "outputTokens": 45,
+      "rejected": 0
+    },
+    {
+      "id": "http-absolute",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 672.804,
+      "inputTokens": 382,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "grpc-channel",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 2.321,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "grpc-channel",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 637.256,
+      "inputTokens": 381,
+      "outputTokens": 46,
+      "rejected": 0
+    },
+    {
+      "id": "grpc-channel",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 697.831,
+      "inputTokens": 383,
+      "outputTokens": 50,
+      "rejected": 0
+    },
+    {
+      "id": "named-client",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 1.713,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "named-client",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 627.131,
+      "inputTokens": 379,
+      "outputTokens": 45,
+      "rejected": 0
+    },
+    {
+      "id": "named-client",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 674.188,
+      "inputTokens": 382,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "http-alias",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 2.192,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "http-alias",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 622.167,
+      "inputTokens": 379,
+      "outputTokens": 45,
+      "rejected": 0
+    },
+    {
+      "id": "http-alias",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 649.772,
+      "inputTokens": 382,
+      "outputTokens": 45,
+      "rejected": 0
+    },
+    {
+      "id": "external-service",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.322,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "external-service",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.285,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "external-service",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.261,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "integration-event",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 7.219,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "integration-event",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.269,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "integration-event",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.194,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "two-node",
+      "mode": "Static",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync",
+        "Cycle"
+      ],
+      "ms": 1.225,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "two-node",
+      "mode": "Ai",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 710.689,
+      "inputTokens": 411,
+      "outputTokens": 47,
+      "rejected": 0
+    },
+    {
+      "id": "two-node",
+      "mode": "Hybrid",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync",
+        "Cycle"
+      ],
+      "ms": 1583.012,
+      "inputTokens": 559,
+      "outputTokens": 114,
+      "rejected": 0
+    },
+    {
+      "id": "three-node",
+      "mode": "Static",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync",
+        "Cycle"
+      ],
+      "ms": 0.381,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "three-node",
+      "mode": "Ai",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 724.8,
+      "inputTokens": 443,
+      "outputTokens": 47,
+      "rejected": 0
+    },
+    {
+      "id": "three-node",
+      "mode": "Hybrid",
+      "expected": [
+        "Cycle",
+        "Sync"
+      ],
+      "actual": [
+        "Sync",
+        "Cycle"
+      ],
+      "ms": 2195.69,
+      "inputTokens": 657,
+      "outputTokens": 162,
+      "rejected": 0
+    },
+    {
+      "id": "diamond",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 0.424,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "diamond",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 810.642,
+      "inputTokens": 475,
+      "outputTokens": 47,
+      "rejected": 0
+    },
+    {
+      "id": "diamond",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 2598.106,
+      "inputTokens": 668,
+      "outputTokens": 199,
+      "rejected": 0
+    },
+    {
+      "id": "same-service",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.226,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "same-service",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.158,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "same-service",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.082,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "event-return",
+      "mode": "Static",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 0.265,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "event-return",
+      "mode": "Ai",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 637.161,
+      "inputTokens": 379,
+      "outputTokens": 45,
+      "rejected": 0
+    },
+    {
+      "id": "event-return",
+      "mode": "Hybrid",
+      "expected": [
+        "Sync"
+      ],
+      "actual": [
+        "Sync"
+      ],
+      "ms": 632.141,
+      "inputTokens": 382,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-store",
+      "mode": "Static",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 4.268,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-store",
+      "mode": "Ai",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 768.152,
+      "inputTokens": 379,
+      "outputTokens": 57,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-store",
+      "mode": "Hybrid",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 479.852,
+      "inputTokens": 364,
+      "outputTokens": 28,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-sql",
+      "mode": "Static",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 62.993,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-sql",
+      "mode": "Ai",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 792.592,
+      "inputTokens": 379,
+      "outputTokens": 60,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-sql",
+      "mode": "Hybrid",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 620.686,
+      "inputTokens": 364,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "local-store",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.262,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "local-store",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.2,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "local-store",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.142,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "local-sql",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.255,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "local-sql",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.188,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "local-sql",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.147,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "other-schema",
+      "mode": "Static",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 0.287,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "other-schema",
+      "mode": "Ai",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 771.466,
+      "inputTokens": 379,
+      "outputTokens": 58,
+      "rejected": 0
+    },
+    {
+      "id": "other-schema",
+      "mode": "Hybrid",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 603.606,
+      "inputTokens": 364,
+      "outputTokens": 41,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-entity",
+      "mode": "Static",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 0.323,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-entity",
+      "mode": "Ai",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 822.581,
+      "inputTokens": 378,
+      "outputTokens": 63,
+      "rejected": 0
+    },
+    {
+      "id": "foreign-entity",
+      "mode": "Hybrid",
+      "expected": [
+        "Database"
+      ],
+      "actual": [
+        "Database"
+      ],
+      "ms": 575.932,
+      "inputTokens": 363,
+      "outputTokens": 38,
+      "rejected": 0
+    },
+    {
+      "id": "strong-record",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.949,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "strong-record",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 229.503,
+      "inputTokens": 410,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "strong-record",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.179,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "loose-record",
+      "mode": "Static",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 0.33,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "loose-record",
+      "mode": "Ai",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 846.214,
+      "inputTokens": 410,
+      "outputTokens": 65,
+      "rejected": 0
+    },
+    {
+      "id": "loose-record",
+      "mode": "Hybrid",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 615.171,
+      "inputTokens": 352,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "nested-dynamic",
+      "mode": "Static",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 1.12,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "nested-dynamic",
+      "mode": "Ai",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 783.779,
+      "inputTokens": 381,
+      "outputTokens": 61,
+      "rejected": 0
+    },
+    {
+      "id": "nested-dynamic",
+      "mode": "Hybrid",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 575.604,
+      "inputTokens": 354,
+      "outputTokens": 38,
+      "rejected": 0
+    },
+    {
+      "id": "documented-get",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 2.924,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "documented-get",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 190.324,
+      "inputTokens": 382,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "documented-get",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.206,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "undocumented-get",
+      "mode": "Static",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 0.13,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "undocumented-get",
+      "mode": "Ai",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 642.866,
+      "inputTokens": 382,
+      "outputTokens": 57,
+      "rejected": 0
+    },
+    {
+      "id": "undocumented-get",
+      "mode": "Hybrid",
+      "expected": [
+        "Readiness"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 520.407,
+      "inputTokens": 358,
+      "outputTokens": 27,
+      "rejected": 0
+    },
+    {
+      "id": "typed-vector",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.466,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "typed-vector",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 236.229,
+      "inputTokens": 415,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "typed-vector",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.184,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "delete-field",
+      "mode": "Static",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 3.354,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "delete-field",
+      "mode": "Ai",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 799.202,
+      "inputTokens": 444,
+      "outputTokens": 54,
+      "rejected": 0
+    },
+    {
+      "id": "delete-field",
+      "mode": "Hybrid",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 922.943,
+      "inputTokens": 372,
+      "outputTokens": 67,
+      "rejected": 0
+    },
+    {
+      "id": "add-field",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 1.772,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "add-field",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 777.38,
+      "inputTokens": 444,
+      "outputTokens": 53,
+      "rejected": 0
+    },
+    {
+      "id": "add-field",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.21,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "type-change",
+      "mode": "Static",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 0.441,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "type-change",
+      "mode": "Ai",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 794.837,
+      "inputTokens": 414,
+      "outputTokens": 63,
+      "rejected": 0
+    },
+    {
+      "id": "type-change",
+      "mode": "Hybrid",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 692.072,
+      "inputTokens": 352,
+      "outputTokens": 44,
+      "rejected": 0
+    },
+    {
+      "id": "remove-api",
+      "mode": "Static",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 0.083,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "remove-api",
+      "mode": "Ai",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [],
+      "ms": 233.297,
+      "inputTokens": 416,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "remove-api",
+      "mode": "Hybrid",
+      "expected": [
+        "Contract"
+      ],
+      "actual": [
+        "Contract"
+      ],
+      "ms": 706.96,
+      "inputTokens": 372,
+      "outputTokens": 46,
+      "rejected": 0
+    },
+    {
+      "id": "reordered",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.047,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "reordered",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 281.015,
+      "inputTokens": 474,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "reordered",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.207,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "payroll-in-catalog",
+      "mode": "Static",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [],
+      "ms": 1.238,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "payroll-in-catalog",
+      "mode": "Ai",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 1736.247,
+      "inputTokens": 518,
+      "outputTokens": 141,
+      "rejected": 0
+    },
+    {
+      "id": "payroll-in-catalog",
+      "mode": "Hybrid",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 696.234,
+      "inputTokens": 423,
+      "outputTokens": 46,
+      "rejected": 0
+    },
+    {
+      "id": "payment-secret-in-delivery",
+      "mode": "Static",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [],
+      "ms": 0.205,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "payment-secret-in-delivery",
+      "mode": "Ai",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 1740.644,
+      "inputTokens": 480,
+      "outputTokens": 143,
+      "rejected": 0
+    },
+    {
+      "id": "payment-secret-in-delivery",
+      "mode": "Hybrid",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 1059.078,
+      "inputTokens": 387,
+      "outputTokens": 87,
+      "rejected": 0
+    },
+    {
+      "id": "cross-domain-decision",
+      "mode": "Static",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [],
+      "ms": 1.968,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "cross-domain-decision",
+      "mode": "Ai",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 880.433,
+      "inputTokens": 391,
+      "outputTokens": 67,
+      "rejected": 0
+    },
+    {
+      "id": "cross-domain-decision",
+      "mode": "Hybrid",
+      "expected": [
+        "Boundary"
+      ],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 592.187,
+      "inputTokens": 332,
+      "outputTokens": 44,
+      "rejected": 0
+    },
+    {
+      "id": "only-reference",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.136,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "only-reference",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 830.182,
+      "inputTokens": 417,
+      "outputTokens": 57,
+      "rejected": 0
+    },
+    {
+      "id": "only-reference",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [
+        "Boundary"
+      ],
+      "ms": 548.161,
+      "inputTokens": 322,
+      "outputTokens": 42,
+      "rejected": 0
+    },
+    {
+      "id": "total-is-valid",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.132,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "total-is-valid",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 778.041,
+      "inputTokens": 416,
+      "outputTokens": 56,
+      "rejected": 0
+    },
+    {
+      "id": "total-is-valid",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 187.909,
+      "inputTokens": 322,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "invoice-in-billing",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.142,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "invoice-in-billing",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [
+        "Readiness"
+      ],
+      "ms": 833.39,
+      "inputTokens": 444,
+      "outputTokens": 53,
+      "rejected": 0
+    },
+    {
+      "id": "invoice-in-billing",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.141,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "composite",
+      "mode": "Static",
+      "expected": [
+        "Layers",
+        "Database",
+        "Readiness",
+        "Boundary"
+      ],
+      "actual": [
+        "Layers",
+        "Database",
+        "Readiness"
+      ],
+      "ms": 0.178,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "composite",
+      "mode": "Ai",
+      "expected": [
+        "Layers",
+        "Database",
+        "Readiness",
+        "Boundary"
+      ],
+      "actual": [
+        "Layers"
+      ],
+      "ms": 731.138,
+      "inputTokens": 488,
+      "outputTokens": 48,
+      "rejected": 0
+    },
+    {
+      "id": "composite",
+      "mode": "Hybrid",
+      "expected": [
+        "Layers",
+        "Database",
+        "Readiness",
+        "Boundary"
+      ],
+      "actual": [
+        "Layers",
+        "Database",
+        "Readiness"
+      ],
+      "ms": 1276.206,
+      "inputTokens": 571,
+      "outputTokens": 84,
+      "rejected": 0
+    },
+    {
+      "id": "multiline-controller",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 53.978,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "multiline-controller",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 206.182,
+      "inputTokens": 385,
+      "outputTokens": 6,
+      "rejected": 0
+    },
+    {
+      "id": "multiline-controller",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.221,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "typed-http-wrapper",
+      "mode": "Static",
+      "expected": [],
+      "actual": [],
+      "ms": 0.793,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "typed-http-wrapper",
+      "mode": "Ai",
+      "expected": [],
+      "actual": [],
+      "ms": 0.149,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    },
+    {
+      "id": "typed-http-wrapper",
+      "mode": "Hybrid",
+      "expected": [],
+      "actual": [],
+      "ms": 0.101,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "rejected": 0
+    }
+  ]
+}
